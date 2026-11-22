@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Bell, ChartNoAxesColumn, ChevronRight, Link as LinkIcon, MessagesSquare, Plus, Users } from 'lucide-react'
 import { useStore } from '../data/store'
 import { useToast } from '../components/Toast'
-import { ActionRow, IconButton, PrimaryButton, Screen, Sheet, cx } from '../components/ui'
+import { ActionRow, IconButton, PrimaryButton, Screen, Sheet } from '../components/ui'
 import { GroupIconGlyph } from '../components/GroupIcon'
 import { attentionThreads, groupStatus } from '../lib/group'
 
@@ -91,13 +91,13 @@ export default function Home() {
                 <span className="min-w-0 flex-1">
                   <span className="block text-[18px] font-semibold leading-tight">{g.name}</span>
                   <span className="mt-0.5 block text-[14px] text-muted">{g.members.length} members</span>
-                  <span
-                    className={cx(
-                      'mt-1 block text-[14px] leading-snug',
-                      status.strong ? 'font-medium text-ink' : 'text-muted',
-                    )}
-                  >
+                  <span className="mt-1 block text-[14px] leading-snug text-muted">
                     {status.text}
+                    {status.highlight && (
+                      <>
+                        , <span className="font-medium text-ink">{status.highlight}</span>
+                      </>
+                    )}
                   </span>
                 </span>
                 {attention > 0 ? (

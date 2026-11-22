@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Check, Info, VenetianMask, Vote } from 'lucide-react'
+import { Check, VenetianMask, Vote } from 'lucide-react'
 import { useStore } from '../data/store'
 import { memberName } from '../data/selectors'
 import type { Group, Poll, Visibility } from '../data/types'
@@ -144,10 +144,6 @@ export function PollCard({ poll, group }: { poll: Poll; group: Group }) {
               Pick an option first
             </p>
           )}
-          <p className="mt-3 flex items-start gap-2 text-[13px] leading-snug text-muted">
-            <Info size={15} strokeWidth={1.8} className="mt-px shrink-0" aria-hidden="true" />
-            Results show after you vote, so earlier votes don’t sway yours.
-          </p>
         </>
       ) : (
         <>

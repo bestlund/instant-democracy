@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUp, ChartNoAxesColumn, Plus, VenetianMask } from 'lucide-react'
+import { ArrowLeft, ArrowUp, ChartNoAxesColumn, Plus, User, VenetianMask } from 'lucide-react'
 import { useStore } from '../data/store'
 import { memberName, pendingPolls } from '../data/selectors'
 import type { Message, Visibility } from '../data/types'
@@ -109,9 +109,22 @@ export default function ThreadScreen() {
             onClick={() => setVisibility((v) => (v === 'named' ? 'anonymous' : 'named'))}
             className="mb-2 flex h-8 items-center gap-1.5 rounded-full px-1 text-[13px] text-muted"
           >
-            <VenetianMask size={15} strokeWidth={1.8} aria-hidden="true" />
-            {visibility === 'named' ? 'Commenting as you' : 'Commenting anonymously'}
-            <span className="font-medium text-ink underline underline-offset-4">Change</span>
+            Commenting as
+            {/* Anonymous gets the solid chip, so it's obvious your name is hidden. */}
+            <span
+              className={cx(
+                'inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 font-medium',
+                visibility === 'named' ? 'border border-line bg-card text-ink' : 'bg-ink text-white',
+              )}
+            >
+              {visibility === 'named' ? (
+                <User size={14} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <VenetianMask size={14} strokeWidth={1.8} aria-hidden="true" />
+              )}
+              {visibility === 'named' ? 'You' : 'Anonymous'}
+            </span>
+            <span className="ml-1 font-medium text-ink underline underline-offset-4">Change</span>
           </button>
           <form
             className="flex items-center gap-2"
