@@ -1,14 +1,16 @@
 # Design decisions
 
-Every design choice in the prototype, with the reason behind it. Where a
-decision comes from user testing, the testers are named. The IDs (D1, D2…)
-are referenced in code comments and commit messages, so you can trace any
-part of the UI back to why it looks the way it does.
+Every design choice in prototype v4, with the reason behind it. The IDs
+(D1, D2…) are referenced in code comments, so you can trace any part of
+the UI back to why it looks the way it does. IDs from v3 keep their number;
+new ones for v4 start at D17.
 
 **Sources**
-- Usability test of the lo-fi prototype, 8 testers (Carlos, Jorcag, Lucia, Duarte, Gil, Yuan, David, Marko), think-aloud. Scenario: you are in the *Roommates* group, a roommate has started a poll about who calls the landlord about the broken fridge, and you vote.
-- Contextual interviews (shared flat in Coimbra, voting abroad), see the project notebook.
-- Persona: Lea, introverted student in a shared flat who is afraid of being judged.
+- Teacher feedback on Project #2: the small-group concept was too much like a WhatsApp clone.
+- New interviews A1 to A4, plus Mariana and Catarina (Elisabetta), and Jesus.
+- Personas: Sofia (posts the issue), Francesca (busy, agrees and votes when notified), António (sceptic, needs to trust the result).
+- Scenarios: S1 SMTUC bus route (threshold met), S2 Alta noise (threshold not met).
+- Usability test of the v2 lo-fi prototype, 8 testers (Carlos, Jorcag, Lucia, Duarte, Gil, Yuan, David, Marko). Findings that still apply are kept below.
 
 ---
 
@@ -16,86 +18,109 @@ part of the UI back to why it looks the way it does.
 
 ### D1. Monochrome first, accents later
 Black, white and greys only (`tailwind.config.js`). One black primary button per screen; everything else white or light grey.
-**Why:** The team decided to fix structure and hierarchy before colour. Without accents, testers react to layout and wording, which is what the last test was about. Colour is added in a later iteration. All text meets 4.5:1 contrast.
+**Why:** Structure and wording first, colour in a later iteration. All text meets 4.5:1 contrast. Unchanged from v3: the visual design stays, only the concept changed.
 
 ### D2. Mobile only, shown in an iPhone frame on a laptop
-On a phone the app fills the screen. On a laptop it sits in an iPhone frame at real size (390 × 844), with a "Reset demo" button next to it.
-**Why:** The product is used on the phone. The frame lets teachers and testers on a laptop see it at real size. Reset (also `/#/reset`) gives every tester the same starting point.
-
-### D3. Groups and discussions must never look alike
-- Groups are named after communities (*Roommates, Run club*), discussions and polls after topics (*Broken fridge, Movie night*).
-- The group screen opens with the **members** (avatars), so it reads as "people", while Home reads as "places".
-- The word "subgroup" is gone. The levels are *Group → Discussion / Poll*.
-
-**Why:** 3 of 8 testers mixed up groups and discussions. Gil talked about group names as discussion topics, Duarte said the first two screens were too similar, and Marko didn't understand the difference between groups and discussions.
+On a phone the app fills the screen. On a laptop it sits in an iPhone frame at real size (390 × 844), with the facilitator controls next to it (Reset demo, Close the city vote).
+**Why:** The app is used in the browser on your phone. Reset (also `/#/reset`) gives every tester the same starting point.
 
 ### D16. Links work on any host
-The app uses hash links (`/#/g/roommates`).
-**Why:** Vercel and other static hosts serve them without rewrite rules, and refreshing a page never gives a 404 during a test.
+Hash links (`/#/issue/bus-polo-ii`).
+**Why:** Vercel and other static hosts serve them without rewrite rules, and refreshing never gives a 404 during a test.
+
+### D17. One city, no groups
+You see the issues for the city you're in (Coimbra, faked geolocation). There are no groups to create, join or invite people to.
+**Why:** Teacher feedback (too much like WhatsApp), and scale is what makes the idea work: in a five-person flat a 4 to 1 vote shows who the 1 is; in a city vote of 600 your vote disappears into the total. Geolocation shows you're in Coimbra, not that you live there, but at hundreds of votes a few outsiders don't change the result.
+
+### D15. Things that aren't designed say so instead of doing nothing
+Profile (feed), settings (notifications) and report (issue page) are icons only. Tapping one shows "… isn't part of this prototype".
+**Why:** Scope rule from teacher feedback. A dead tap makes testers think the app is broken (v2 test).
 
 ---
 
-## Home
+## Onboarding and feed
 
-### D4. List of groups, with a bell for notifications
-Home is the list version. A bell at the top right opens a page with all notifications across groups.
-**Why:** The first home screen was preferred (team tally 5–4): "more obvious", "easier for a new user" (David), "shows more info" (Marko). From the second version we kept the idea testers liked: Duarte said it showed "what is the most important thing I have to do". David suggested a bell at the top right.
+### D23. Topics decide which new issues notify you; votes reach everyone
+Onboarding asks which topics you care about (Transport, Noise, Streets, Events, Parking). New issues only notify you in those topics. City votes opening, results and replies notify everyone.
+**Why:** The threshold exists so the whole city isn't pinged by every complaint ("everyone would mute the app"). Once 50 people agree, it concerns everyone. Onboarding also explains the idea in three lines, so the stages on the issue page aren't a surprise.
 
-### D5. One line per group that says what needs you
-Under each group name: *"Vote on Broken fridge · closes in 3h"*, *"2 new comments in Dinner Friday"* or *"All caught up"*, plus a number badge.
-**Why:** You can tell whether to open a group without tapping into it. This brings the "what to do" of the second version into the list without a separate section.
-
-### D6. One "+ New" button that asks what to make
-"+ New" opens a sheet: Discussion, Poll, Group, Join with a link or code. Inside a group, "+ New" offers Discussion or Poll for that group.
-**Why:** 4 of 8 testers (Lucia, Duarte, Gil, David) pressed "+ New" first, whatever they wanted to do. Lucia failed the movie-night task this way. Instead of fighting that habit, "+ New" now asks what you want to make. "Join" moved into the same sheet because Marko pressed "Join" to open a group.
+### D4. A bell for notifications
+The bell at the top right collects new issues in your topics, votes opening, results and replies. Every row opens the issue page.
+**Why:** Kept from v3 (David suggested it, Duarte liked seeing "the most important thing I have to do"). It's how Francesca, who only cares a little, gets pulled back in (T3).
 
 ### D9. What needs you comes first
-Groups and threads are sorted: needs your vote → closes soonest → newest.
-**Why:** The most important thing to do is always at the top, on Home and inside a group.
+Open issues are sorted: city votes you haven't voted on → whatever closes soonest → newest.
+**Why:** Kept from v3. The most important thing to do is always at the top.
 
----
-
-## Group
+### D25. Open / Closed instead of Open / Decided
+The feed reuses v3's segmented control. Open holds issues gathering support and open city votes; Closed holds decided and expired issues.
+**Why:** Expired issues weren't decided, so "Decided" would be wrong for them.
 
 ### D8. Countdown only when less than 24 hours are left
-"Closes in 3h" under 24 hours, otherwise the weekday ("Closes Wed"). Urgent polls you haven't voted on get a black chip.
-**Why:** A countdown creates urgency. If everything counts down, nothing feels urgent.
+"Expires in 5h" or "Closes in 3h" under 24 hours, otherwise the day ("Closes Wed"). On feed cards the deadline only shows when it's urgent.
+**Why:** Kept from v3. If everything counts down, nothing feels urgent.
 
-### D10. Every decision says who takes care of it
-The Decided tab shows the outcome, the date, **who takes care of it**, and whether it's done.
-**Why:** In the shared-flat interview, complaints about the fridge went around for two weeks until one person contacted the landlord. A decision without someone responsible doesn't fix that.
+### D24. "+ New" goes straight to posting an issue
+**Why:** In v3 "+ New" opened a sheet because there were four things to create (D6, 4 of 8 testers pressed "+ New" first). Now an issue is the only thing you can create, so the sheet would be an extra tap.
+
+---
+
+## The issue page
+
+### D18. One page that changes with the stage
+An issue goes Support → City vote → Result, or Support → Expired. It has one page that shows the current stage, with a small track at the top (Support, City vote, Result).
+**Why:** When the bus issue reaches 50, the tester sees it turn into a city vote right there ("watch it hit 50"). Notifications always open the current stage, never an old one. The track shows where the issue is and what comes next, which is new to everyone.
+
+### D19. "Support" first, "Agree / Disagree" only in the vote
+In the first stage you *support* an issue (34 of 50 supporters). Only the city vote asks Agree or Disagree. The stages also look different: a progress bar while gathering support, a black "City vote open" chip during the vote.
+**Why:** Using "agree" for both would make a tester who already agreed think they had voted. The team docs still say "50 agrees"; the UI uses "supporters" for the same thing. In v2, 3 of 8 testers mixed up two things that looked alike (groups and discussions), so the two acts have to look and sound different.
+
+### D20. Votes are always private, final, and nobody's name appears
+There is no "Vote as" choice and no list of who has voted. After voting you see "Your vote is private" and what you voted (only you can see it). Your vote can't be changed.
+**Why:** Jesus wants his vote anonymous; Mariana and Catarina don't mind. Private votes with public totals work for both. At city scale, showing who has voted (v3 D11) makes no sense. One vote per person is a rule of the concept.
+
+### D12. The split is hidden until the vote closes
+During the vote you only see "412 votes so far". The agree/disagree percentages appear when it closes.
+**Why:** Kept from v3, made stricter. If you can see one side winning, you're likely to follow it (bandwagon effect) instead of deciding yourself.
+
+### D21. Who gets the result is shown before the vote, not only after
+Post issue, the support stage and the vote all say where the result will go ("the result goes to SMTUC (Coimbra's city buses)"). The result page shows "Sent to SMTUC", when, and their reply.
+**Why:** A1 would only use the app if results are guaranteed to reach someone who can act; Mariana (and the Ines scenario) didn't know which authority to contact; António needs to trust that it reaches someone. Transport goes to SMTUC, everything else to the Câmara Municipal.
+
+### D22. Expired issues say why
+"It didn't reach 50 supporters in time. Issues have 7 days to get 50, so there was no city vote." and "Nothing was sent to Câmara Municipal."
+**Why:** S2 and T8: the poster should see what happened instead of the issue just disappearing.
+
+### D26. The main action is in the footer
+Support and Vote sit in the black button at the bottom of the screen, where "+ New" is on the feed.
+**Why:** HAM (adaptive): touch controls sized for one-thumb use, voting on the go.
+
+### D28. Votes come in live after the city is notified
+When the bus issue reaches 50, the vote count starts at 0 and climbs over the next few minutes (simulated).
+**Why:** It shows that the whole city was notified and is voting, which is the point of the threshold. A vote that opened earlier (stadium roadworks) shows its full count.
 
 ---
 
-## Discussions and polls
+## Running tests
 
-### D7. One screen for discussions and polls
-A discussion can get a poll inside it, and a poll always has comments under it. Only the starting point differs.
-**Why:** Team decision. Real conversations move between talking and voting. Sharing one screen also means testers only have to learn one layout.
-
-### D11. You can see who has voted, but not what they voted (unless they chose to show it)
-Every poll shows "2 of 4 voted", avatars of who has voted, and "Waiting for you and Tom". After voting, results list the names of people who voted with their name and count the rest as "anonymous". The group's member list is one tap away.
-**Why:** Carlos asked "how do we know if everyone is going to vote?" and Yuan asked "can I see the names of the people?". Showing *who* took part answers both, and hiding *what* anonymous voters chose keeps anonymity.
-
-### D12. Results show after you vote
-Before you vote you only see the options and who has voted. After voting you see the full result and can still change your vote until the poll closes.
-**Why:** If you can see that one option is already winning, you are likely to follow the group (bandwagon effect) instead of choosing for yourself. The app is about everyone's own voice, especially people like Lea who already hold back.
-
-### D13. Votes are anonymous by default; comments use your name by default
-"Vote as" starts on *Anonymous*. The comment bar starts on *your name*, with "Change" to post anonymously.
-**Why:** Voting anonymously lowers the barrier for people like Lea, who are afraid of being seen as difficult (persona, HAM model: "choose whether to participate anonymously or openly"). Discussions work better when people know who says what, so comments use your name, but switching is one tap.
-
-### D14. A chat-style comment bar instead of "+ Suggest option"
-The bottom of a discussion is a normal comment bar like in any chat app. The "+" next to it adds a poll.
-**Why:** People don't think in "options", they talk. A separate "suggest option" button would rarely be used and goes against the finding that too many options make decisions hard.
-
-### D15. Unfinished actions say so instead of doing nothing
-Tapping something that isn't built yet (creating a discussion, poll or group, group settings) shows "coming in the next step".
-**Why:** A dead tap makes testers think the app is broken, which pollutes the test results.
+### D27. Facilitator closes the city vote
+"Close the city vote" next to the phone frame (or `/#/close-vote` on a phone) closes the bus issue's vote, sends the result to SMTUC and adds their reply, with notifications. The facilitator says "imagine it's three days later".
+**Why:** A real city vote is open for three days, but flows 3 and 4 have to happen in one session. A button outside the app keeps the app itself realistic. The bus issue starts at 49 of 50 (not 48) so the tester's tap is the one that opens the vote.
 
 ---
+
+## Dropped from v3
+These came from the small-group concept and no longer apply:
+- **D3** Groups and discussions must look different: there are no groups.
+- **D5** One status line per group: no group list.
+- **D6** "+ New" sheet: replaced by D24.
+- **D7** One screen for discussions and polls: replaced by D18. Comments are out of scope.
+- **D10** Every decision says who takes care of it: replaced by D21, the responsible entity.
+- **D11** Who has voted is visible: replaced by D20.
+- **D13** Anonymous by default, named optional: votes are always private (D20); no comments.
+- **D14** Chat-style comment bar: comments are out of scope.
 
 ## Open questions
-- **Who can see who an anonymous person is?** Nobody, or only the group owner? (Safest for Lea is nobody, but then moderation is needed.)
-- **Does a vote count if only 2 of 5 vote?** A minimum number of votes (quorum) would fit the theme.
-- **Persona:** the notebook also has a persona "Francesca" (politics). The prototype is built for Lea (shared flat). Check with Elisabetta.
+- **Extending the expiry** at around 30 supporters, so close issues get more time: future work for the report.
+- **Duplicates:** the UED has Post issue warn about similar issues (merge). Not built in v4.
+- **Abuse:** no moderators; the 50-supporter threshold filters junk, and the report icon is a placeholder.

@@ -1,5 +1,4 @@
-import { useEffect, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import { User, X } from 'lucide-react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 // Shared building blocks. One black primary action per screen, everything
 // else white or quiet grey (D1).
@@ -91,63 +90,11 @@ export function Chip({ children, solid = false }: { children: ReactNode; solid?:
   return (
     <span
       className={cx(
-        'inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium',
+        'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-medium',
         solid ? 'bg-ink text-white' : 'border border-line bg-card text-ink',
       )}
     >
       {children}
-    </span>
-  )
-}
-
-export function Avatar({
-  name,
-  size = 32,
-  dim = false,
-  ring = false,
-  anonymous = false,
-}: {
-  name: string
-  size?: number
-  dim?: boolean
-  ring?: boolean
-  anonymous?: boolean
-}) {
-  // The current user gets an outlined avatar with a person icon, so "you"
-  // stands out in a row of other people's initials.
-  const me = name === 'You'
-  return (
-    <span
-      aria-hidden="true"
-      className={cx(
-        'grid shrink-0 place-items-center rounded-full font-semibold',
-        dim
-          ? 'border border-dashed border-muted bg-card text-muted'
-          : me
-            ? 'border-[1.5px] border-ink bg-card text-ink'
-            : 'bg-ink text-white',
-        ring && 'ring-2 ring-canvas',
-      )}
-      style={{ width: size, height: size, fontSize: size * 0.42 }}
-    >
-      {me ? <User size={size * 0.52} strokeWidth={2} /> : anonymous ? '?' : name.slice(0, 1).toUpperCase()}
-    </span>
-  )
-}
-
-export function AvatarStack({ names, max = 4 }: { names: string[]; max?: number }) {
-  const shown = names.slice(0, max)
-  const rest = names.length - shown.length
-  return (
-    <span className="flex -space-x-2">
-      {shown.map((n, i) => (
-        <Avatar key={i} name={n} ring />
-      ))}
-      {rest > 0 && (
-        <span className="grid h-8 min-w-8 place-items-center rounded-full bg-fill px-2 text-[12px] font-semibold text-ink ring-2 ring-canvas">
-          +{rest}
-        </span>
-      )}
     </span>
   )
 }
@@ -187,76 +134,43 @@ export function Segmented<T extends string>({
   )
 }
 
-/** Bottom sheet inside the phone screen. */
-export function Sheet({
-  open,
-  onClose,
-  title,
-  children,
+/** Thin bar for progress toward 50 supporters, or a share of the votes. */
+export function ProgressBar({
+  value,
+  max,
+  label,
+  muted = false,
+  className,
 }: {
-  open: boolean
-  onClose: () => void
-  title: string
-  children: ReactNode
+  value: number
+  max: number
+  label: string
+  muted?: boolean
+  className?: string
 }) {
-  useEffect(() => {
-    if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
-
+  const pct = max ? Math.min(100, (value / max) * 100) : 0
   return (
-    <div className={cx('absolute inset-0 z-30', !open && 'pointer-events-none')} aria-hidden={!open}>
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={max}
+      aria-valuenow={value}
+      className={cx('h-2 overflow-hidden rounded-full bg-fill', className)}
+    >
       <div
-        className={cx('absolute inset-0 bg-ink/30 transition-opacity duration-200', open ? 'opacity-100' : 'opacity-0')}
-        onClick={onClose}
+        className={cx('h-full rounded-full transition-[width] duration-500 ease-out', muted ? 'bg-muted-light' : 'bg-ink')}
+        style={{ width: `${pct}%` }}
       />
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={cx(
-          'absolute inset-x-0 bottom-0 rounded-t-[28px] bg-canvas px-5 pb-[calc(var(--safe-bottom)+16px)] pt-3 shadow-sheet transition-transform duration-300 ease-out',
-          open ? 'translate-y-0' : 'translate-y-full',
-        )}
-      >
-        <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-line" />
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-[20px] font-semibold">{title}</h2>
-          <IconButton label="Close" onClick={onClose}>
-            <X size={20} strokeWidth={1.8} aria-hidden="true" />
-          </IconButton>
-        </div>
-        {children}
-      </div>
     </div>
   )
 }
 
-/** Row used in sheets and lists: icon tile, title, description. */
-export function ActionRow({
-  icon,
-  title,
-  description,
-  onClick,
-}: {
-  icon: ReactNode
-  title: string
-  description?: string
-  onClick?: () => void
-}) {
+/** Short message under a field or action when something is missing. */
+export function FieldError({ children }: { children: ReactNode }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex w-full items-center gap-4 rounded-card bg-card p-4 text-left border border-line shadow-card transition active:scale-[0.99]"
-    >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-ink text-white">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[17px] font-semibold">{title}</span>
-        {description && <span className="block text-[14px] text-muted">{description}</span>}
-      </span>
-    </button>
+    <p role="alert" className="mt-2 text-[14px] font-medium text-ink">
+      {children}
+    </p>
   )
 }

@@ -8,18 +8,29 @@ const dayMonth = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'shor
 
 /**
  * Deadline label (D8): a countdown only when less than 24 hours are left,
- * otherwise the weekday. "closes in 3h" creates urgency only when it's real.
+ * otherwise the day. "Closes in 3h" creates urgency only when it's real.
+ * `verb` is "Closes" for a city vote and "Expires" while gathering support.
  */
-export function deadline(closesAt: number, now = Date.now()) {
-  const left = closesAt - now
-  if (left <= 0) return 'Closed'
-  if (left < HOUR) return `Closes in ${Math.max(1, Math.round(left / MIN))} min`
-  if (left < DAY) return `Closes in ${Math.round(left / HOUR)}h`
-  return `Closes ${weekday.format(closesAt)}`
+export function deadline(at: number, verb: string, now = Date.now()) {
+  const left = at - now
+  if (left <= 0) return verb === 'Expires' ? 'Expired' : 'Closed'
+  if (left < HOUR) return `${verb} in ${Math.max(1, Math.round(left / MIN))} min`
+  if (left < DAY) return `${verb} in ${Math.round(left / HOUR)}h`
+  // Within the week the weekday is enough; further out it would be ambiguous.
+  if (left < 6 * DAY) return `${verb} ${weekday.format(at)}`
+  return `${verb} ${dayMonth.format(at)}`
 }
 
-export function isUrgent(closesAt: number, now = Date.now()) {
-  const left = closesAt - now
+/** "in 3h", "on Wed" or "on 29 Nov", to use inside a sentence. */
+export function until(at: number, now = Date.now()) {
+  const label = deadline(at, 'x', now)
+  if (!label.startsWith('x ')) return 'now'
+  const rest = label.slice(2)
+  return rest.startsWith('in ') ? rest : `on ${rest}`
+}
+
+export function isUrgent(at: number, now = Date.now()) {
+  const left = at - now
   return left > 0 && left < DAY
 }
 
@@ -33,19 +44,14 @@ export function ago(t: number, now = Date.now()) {
   return dayMonth.format(t)
 }
 
-export function timeOfDay(t: number) {
-  return clock.format(t)
-}
-
-export function dayLabel(t: number, now = Date.now()) {
+/** "today at 14:02", "yesterday at 09:10" or "on 18 Nov". */
+export function when(t: number, now = Date.now()) {
   const a = new Date(t)
-  const b = new Date(now)
   const sameDay = (x: Date, y: Date) =>
     x.getFullYear() === y.getFullYear() && x.getMonth() === y.getMonth() && x.getDate() === y.getDate()
-  if (sameDay(a, b)) return 'Today'
-  const y = new Date(now - DAY)
-  if (sameDay(a, y)) return 'Yesterday'
-  return dayMonth.format(t)
+  if (sameDay(a, new Date(now))) return `today at ${clock.format(t)}`
+  if (sameDay(a, new Date(now - DAY))) return `yesterday at ${clock.format(t)}`
+  return `on ${dayMonth.format(t)}`
 }
 
 export function shortDate(t: number) {

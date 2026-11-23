@@ -1,49 +1,110 @@
-import type { AppState, Thread } from './types'
+import { GOAL } from './city'
+import type { AppNotification, AppState, Issue, Stage } from './types'
 
 // Read-only helpers that derive what screens show from the app state.
+// Everything that depends on time takes `now`, so screens can re-render
+// with a ticking clock (useNow) and deadlines pass on their own.
 
-export function threadPolls(state: AppState, thread: Thread) {
-  return thread.items.flatMap((i) => (i.kind === 'poll' ? [state.polls[i.pollId]] : [])).filter(Boolean)
+export function stageOf(issue: Issue, now: number): Stage {
+  if (issue.result) return 'decided'
+  if (issue.vote) return 'voting'
+  return issue.expiresAt > now ? 'support' : 'expired'
 }
 
-export function hasVoted(state: AppState, pollId: string) {
-  return state.polls[pollId]?.votes.some((v) => v.voterId === state.meId) ?? false
+/** Time constant for votes arriving after the city is notified (~95% after 3 min). */
+const RAMP = 60 * 1000
+
+/**
+ * City vote totals, including your vote.
+ *
+ * Right after a vote opens, the other residents' votes come in over the
+ * first few minutes instead of all at once (D28). A vote that opened long
+ * ago, or has closed, shows its full numbers.
+ */
+export function voteCounts(issue: Issue, now: number) {
+  const vote = issue.vote
+  if (!vote) return { agree: 0, disagree: 0, total: 0 }
+  const p = issue.result ? 1 : 1 - Math.exp(-Math.max(0, now - vote.openedAt) / RAMP)
+  const agree = Math.round(vote.others.agree * p) + (vote.mine === 'agree' ? 1 : 0)
+  const disagree = Math.round(vote.others.disagree * p) + (vote.mine === 'disagree' ? 1 : 0)
+  return { agree, disagree, total: agree + disagree }
 }
 
-/** Open polls in a thread that the current user hasn't voted on. */
-export function pendingPolls(state: AppState, thread: Thread) {
-  const now = Date.now()
-  return threadPolls(state, thread).filter((p) => p.closesAt > now && !hasVoted(state, p.id))
+export function percent(part: number, total: number) {
+  return total ? Math.round((part / total) * 100) : 0
 }
 
-export function openThreads(state: AppState, groupId: string) {
-  return state.threads.filter((t) => t.groupId === groupId && !t.decision)
+/** "81% agree" or "62% disagree": whichever side won. */
+export function outcome(agree: number, disagree: number) {
+  const total = agree + disagree
+  return agree >= disagree ? `${percent(agree, total)}% agree` : `${percent(disagree, total)}% disagree`
 }
 
-export function decidedThreads(state: AppState, groupId: string) {
-  return state.threads
-    .filter((t) => t.groupId === groupId && t.decision)
-    .sort((a, b) => b.decision!.decidedAt - a.decision!.decidedAt)
+export function needsYou(issue: Issue, now: number) {
+  return stageOf(issue, now) === 'voting' && !issue.vote?.mine
+}
+
+/** The deadline that matters in the current stage. */
+export function deadlineOf(issue: Issue, now: number) {
+  const stage = stageOf(issue, now)
+  if (stage === 'voting') return issue.vote!.closesAt
+  if (stage === 'support') return issue.expiresAt
+  return undefined
 }
 
 /**
- * Sort order for open threads (D9): things that need you first,
- * then whatever closes soonest, then the newest.
+ * Open issues (D9): the ones that need your vote first, then whatever
+ * closes soonest, then the newest.
  */
-export function sortOpenThreads(state: AppState, threads: Thread[]) {
-  const key = (t: Thread) => {
-    const pending = pendingPolls(state, t)
-    const needsYou = pending.length > 0 ? 0 : 1
-    const closes = Math.min(...threadPolls(state, t).map((p) => p.closesAt), Infinity)
-    return { needsYou, closes, started: -t.startedAt }
-  }
-  return [...threads].sort((a, b) => {
-    const ka = key(a)
-    const kb = key(b)
-    return ka.needsYou - kb.needsYou || ka.closes - kb.closes || ka.started - kb.started
+export function openIssues(state: AppState, now: number) {
+  return state.issues
+    .filter((i) => {
+      const s = stageOf(i, now)
+      return s === 'support' || s === 'voting'
+    })
+    .sort(
+      (a, b) =>
+        Number(needsYou(b, now)) - Number(needsYou(a, now)) ||
+        (deadlineOf(a, now) ?? Infinity) - (deadlineOf(b, now) ?? Infinity) ||
+        b.postedAt - a.postedAt,
+    )
+}
+
+/** When a closed issue was closed: the vote's end, or when it expired. */
+export function closedAt(issue: Issue) {
+  return issue.result?.sentAt ?? issue.expiresAt
+}
+
+/** Decided and expired issues, most recently closed first. */
+export function closedIssues(state: AppState, now: number) {
+  return state.issues
+    .filter((i) => {
+      const s = stageOf(i, now)
+      return s === 'decided' || s === 'expired'
+    })
+    .sort((a, b) => closedAt(b) - closedAt(a))
+}
+
+export function supportersLeft(issue: Issue) {
+  return Math.max(0, GOAL - issue.supporters)
+}
+
+export function isMine(issue: Issue) {
+  return issue.postedBy === 'me'
+}
+
+/**
+ * Notifications you get (D23): new issues only in the topics you picked,
+ * but votes and results reach everyone in the city.
+ */
+export function visibleNotifications(state: AppState) {
+  return state.notifications.filter((n: AppNotification) => {
+    if (n.kind !== 'new') return true
+    const issue = state.issues.find((i) => i.id === n.issueId)
+    return !!issue && state.topics.includes(issue.topic)
   })
 }
 
-export function memberName(state: AppState, id: string) {
-  return state.members[id]?.name ?? 'Someone'
+export function unreadCount(state: AppState) {
+  return visibleNotifications(state).filter((n) => !n.read).length
 }

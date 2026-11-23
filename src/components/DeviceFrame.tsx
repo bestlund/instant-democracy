@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { RotateCcw } from 'lucide-react'
+import { FastForward, RotateCcw } from 'lucide-react'
 import { useStore } from '../data/store'
+import { S1_ID } from '../data/seed'
 import { ToastProvider } from './Toast'
 
 // The prototype is mobile only (D2). On a phone it fills the screen.
@@ -99,23 +100,55 @@ function PhoneSvg() {
   )
 }
 
-function ResetButton({ dark = false }: { dark?: boolean }) {
+const panelButton =
+  'inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[15px] font-medium text-ink shadow-card transition active:scale-[0.98] disabled:opacity-50 disabled:active:scale-100'
+
+function ResetButton() {
   const { dispatch } = useStore()
   return (
     <button
       type="button"
       onClick={() => {
         dispatch({ type: 'reset' })
-        window.location.hash = '#/'
+        window.location.hash = '#/welcome'
       }}
-      className={
-        'inline-flex h-11 items-center gap-2 rounded-full px-5 text-[15px] font-medium transition active:scale-[0.98] ' +
-        (dark ? 'bg-ink text-white' : 'bg-white text-ink shadow-card')
-      }
+      className={panelButton}
     >
       <RotateCcw size={18} strokeWidth={1.8} aria-hidden="true" />
       Reset demo
     </button>
+  )
+}
+
+/**
+ * Facilitator control (D27). A real city vote is open for three days, so
+ * during a test this stands in for "three days later": it closes the bus
+ * issue's vote, sends the result to SMTUC and adds their reply.
+ */
+function CloseVoteButton() {
+  const { state, dispatch } = useStore()
+  const bus = state.issues.find((i) => i.id === S1_ID)
+  const ready = !!bus?.vote && !bus.result
+  const done = !!bus?.result
+  return (
+    <div>
+      <button
+        type="button"
+        disabled={!ready}
+        onClick={() => dispatch({ type: 'closeVote', issueId: S1_ID, at: Date.now() })}
+        className={panelButton}
+      >
+        <FastForward size={18} strokeWidth={1.8} aria-hidden="true" />
+        Close the city vote
+      </button>
+      <p className="mt-2 text-[13px] leading-snug text-muted">
+        {done
+          ? 'Done. The bus issue’s result was sent to SMTUC and they replied.'
+          : ready
+            ? 'Bus to Polo II: closes the vote, sends the result to SMTUC and adds their reply. Tell the tester “imagine it’s three days later”.'
+            : 'Works once Bus to Polo II reaches 50 supporters and its city vote opens.'}
+      </p>
+    </div>
   )
 }
 
@@ -178,15 +211,18 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
       <aside className="hidden max-w-[300px] flex-col gap-5 lg:flex">
         <div>
           <p className="inline-flex gap-3 rounded-lg bg-fill px-2.5 py-1 text-[13px] font-medium uppercase tracking-[0.14em] text-muted">
-            <span>Prototype v3</span>
-            <span>1 Nov 2026</span>
+            <span>Prototype v4</span>
+            <span>22 Nov 2026</span>
           </p>
           <h1 className="mt-3 text-[34px] font-bold leading-[1.05] tracking-tight">Instant Democracy</h1>
         </div>
         <div>
           <ResetButton />
-          <p className="mt-2 text-[13px] text-muted">Clears votes and comments between test sessions.</p>
+          <p className="mt-2 text-[13px] leading-snug text-muted">
+            Restores all mock issues and starts again from onboarding.
+          </p>
         </div>
+        <CloseVoteButton />
       </aside>
     </div>
   )

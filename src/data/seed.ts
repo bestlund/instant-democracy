@@ -1,328 +1,134 @@
-import type { AppState, Member } from './types'
+import type { AppNotification, AppState, Issue } from './types'
+import { SUPPORT_WINDOW, VOTE_WINDOW } from './city'
 
-// Mock data for user testing.
-// Groups are named after communities and threads after topics, so they
-// can't be mistaken for each other (D3: Gil, Duarte and Marko mixed them up).
-// All times are relative to "now" so deadlines always look realistic.
+// Mock data for user testing. "Reset demo" restores exactly this.
+// All times are relative to "now", so deadlines always look realistic.
+//
+// S1 (success path): the bus issue starts one supporter short of 50, so the
+//   tester's tap opens the city vote. The facilitator then closes the vote
+//   and SMTUC's reply arrives (D27).
+// S2 (fail path): the Alta noise issue expired at 22 of 50.
+// The other three show the remaining states: gathering support with under
+// 24 hours left, a city vote already open, and a decided issue with a reply.
 
 const MIN = 60 * 1000
 const HOUR = 60 * MIN
 const DAY = 24 * HOUR
 
-const people: Member[] = [
-  { id: 'me', name: 'You' },
-  { id: 'jacob', name: 'Jacob' },
-  { id: 'gytis', name: 'Gytis' },
-  { id: 'elizabeth', name: 'Elizabeth' },
-  { id: 'elisabetta', name: 'Elisabetta' },
-]
-
-// Everyone outside the project group is a numbered student.
-const students = Array.from({ length: 30 }, (_, i) => ({
-  id: `student-${i}`,
-  name: `Student ${i + 1}`,
-}))
-const studentIds = students.map((s) => s.id)
-
-function at(offset: number, base: number) {
-  return base + offset
-}
-
-/** The deadline today at 23:00, or in 3 hours if it's already late. */
-function tonight(now: number) {
-  const d = new Date(now)
-  d.setHours(23, 0, 0, 0)
-  const t = d.getTime()
-  return t - now > 1.5 * HOUR ? t : now + 3 * HOUR
-}
+export const S1_ID = 'bus-polo-ii'
 
 export function createSeed(now = Date.now()): AppState {
-  const members = Object.fromEntries(
-    [...people, ...students].map((m) => [m.id, m]),
-  )
+  const busPosted = now - 5 * DAY
+  const parkingExpires = now + 5 * HOUR
+  const stadiumPosted = now - 6 * DAY
+  const stadiumVoteOpened = now - 1 * DAY
+  const fleaPosted = now - 12 * DAY
+  const fleaVoteOpened = now - 10 * DAY
+  const fleaClosed = fleaVoteOpened + VOTE_WINDOW
+  const noisePosted = now - 9 * DAY
 
-  return {
-    version: 1,
-    meId: 'me',
-    members,
-    groups: [
-      {
-        id: 'roommates',
-        name: 'Roommates',
-        icon: 'home',
-        members: [
-          { id: 'elizabeth', role: 'owner' },
-          { id: 'me', role: 'member' },
-          { id: 'gytis', role: 'member' },
-          { id: 'elisabetta', role: 'staff' },
-        ],
-      },
-      {
-        id: 'run-club',
-        name: 'Run club',
-        icon: 'run',
-        members: ['jacob', 'me', 'gytis', 'elisabetta', ...studentIds.slice(0, 8)].map(
-          (id, i) => ({ id, role: i === 0 ? ('owner' as const) : ('member' as const) }),
-        ),
-      },
-      {
-        id: 'erasmus',
-        name: 'Erasmus friends',
-        icon: 'plane',
-        members: [
-          { id: 'elisabetta', role: 'owner' as const },
-          { id: 'me', role: 'staff' as const },
-          ...['jacob', 'gytis', 'elizabeth', ...studentIds].map((id) => ({
-            id,
-            role: 'member' as const,
-          })),
-        ],
-      },
-    ],
-    polls: {
-      'p-fridge': {
-        id: 'p-fridge',
-        question: 'Who calls the landlord about the fridge?',
-        createdBy: 'elizabeth',
-        createdByVisibility: 'named',
-        options: [
-          { id: 'o-elizabeth', label: 'Elizabeth' },
-          { id: 'o-gytis', label: 'Gytis' },
-          { id: 'o-elisabetta', label: 'Elisabetta' },
-          { id: 'o-me', label: 'You' },
-        ],
-        votes: [
-          { voterId: 'elizabeth', optionId: 'o-gytis', visibility: 'named' },
-          { voterId: 'elisabetta', optionId: 'o-gytis', visibility: 'anonymous' },
-        ],
-        closesAt: tonight(now),
-      },
-      'p-movie': {
-        id: 'p-movie',
-        question: 'Which film for movie night?',
-        createdBy: 'gytis',
-        createdByVisibility: 'named',
-        options: [
-          { id: 'o-dune', label: 'Dune: Part Two' },
-          { id: 'o-amelie', label: 'Amélie' },
-          { id: 'o-spirited', label: 'Spirited Away' },
-        ],
-        votes: [{ voterId: 'gytis', optionId: 'o-spirited', visibility: 'named' }],
-        closesAt: now + 3 * DAY,
-      },
-      'p-route': {
-        id: 'p-route',
-        question: 'Route for the Sunday run?',
-        createdBy: 'jacob',
-        createdByVisibility: 'named',
-        options: [
-          { id: 'o-river', label: 'River loop, 8 km' },
-          { id: 'o-park', label: 'Botanical garden, 6 km' },
-          { id: 'o-hill', label: 'Hill repeats, 5 km' },
-        ],
-        votes: [
-          { voterId: 'jacob', optionId: 'o-river', visibility: 'named' },
-          { voterId: 'student-0', optionId: 'o-river', visibility: 'named' },
-          { voterId: 'student-1', optionId: 'o-park', visibility: 'anonymous' },
-          { voterId: 'student-2', optionId: 'o-river', visibility: 'named' },
-          { voterId: 'student-3', optionId: 'o-hill', visibility: 'named' },
-        ],
-        closesAt: now + 2 * DAY,
+  const issues: Issue[] = [
+    {
+      id: S1_ID,
+      title: 'Bus to Polo II has got worse since the Metrobus changes',
+      description:
+        'Since the Metrobus changes the bus to Polo II comes less often, and at 8:00 it’s often too full to get on. Students are missing the start of class.',
+      topic: 'transport',
+      postedBy: 'Sofia',
+      postedAt: busPosted,
+      expiresAt: busPosted + SUPPORT_WINDOW,
+      supporters: 49,
+      supported: false,
+      demo: {
+        // 495 + 116 = 611 others. With the tester's vote: 612 votes, 81% agree.
+        votes: { agree: 495, disagree: 116 },
+        reply:
+          'Thank you for raising this. We have looked at the result of the city vote. From 1 December we will add two extra buses to Polo II between 7:30 and 9:30 on weekdays, and we will look at the route again in March.',
       },
     },
-    threads: [
-      {
-        id: 'broken-fridge',
-        groupId: 'roommates',
-        title: 'Broken fridge',
-        type: 'discussion',
-        startedAt: at(-26 * HOUR, now),
-        unread: 1,
-        items: [
-          {
-            kind: 'message',
-            message: {
-              id: 'm1',
-              authorId: 'elisabetta',
-              visibility: 'anonymous',
-              text: "The fridge hasn't been cooling for two days. My milk went off again.",
-              at: at(-26 * HOUR, now),
-            },
-          },
-          {
-            kind: 'message',
-            message: {
-              id: 'm2',
-              authorId: 'gytis',
-              visibility: 'named',
-              text: 'Same here, and the freezer is full of water.',
-              at: at(-25 * HOUR, now),
-            },
-          },
-          {
-            kind: 'message',
-            message: {
-              id: 'm3',
-              authorId: 'elizabeth',
-              visibility: 'named',
-              text: "Someone should call the landlord. Let's decide who, so it actually happens this time.",
-              at: at(-3 * HOUR, now),
-            },
-          },
-          { kind: 'poll', pollId: 'p-fridge', at: at(-3 * HOUR + 2 * MIN, now) },
-          {
-            kind: 'message',
-            message: {
-              id: 'm4',
-              authorId: 'elisabetta',
-              visibility: 'named',
-              text: 'Voted. Gytis has the landlord’s number already.',
-              at: at(-40 * MIN, now),
-            },
-          },
-        ],
+    {
+      id: 'parking-baixa',
+      title: 'Nowhere to park in Baixa in the evening',
+      description:
+        'After 19:00 there’s nowhere to park in Baixa and the car parks close early. People drive around for half an hour looking for a space.',
+      topic: 'parking',
+      postedBy: 'Gytis',
+      postedAt: parkingExpires - SUPPORT_WINDOW,
+      expiresAt: parkingExpires,
+      supporters: 34,
+      supported: false,
+    },
+    {
+      id: 'roadworks-stadium',
+      title: 'Roadworks near the stadium block the pavement',
+      description:
+        'The pavement on the way to the stadium has been closed for months, so people walk in the road. We need a safe temporary path.',
+      topic: 'streets',
+      postedBy: 'Jacob',
+      postedAt: stadiumPosted,
+      expiresAt: stadiumPosted + SUPPORT_WINDOW,
+      supporters: 50,
+      supported: false,
+      vote: {
+        openedAt: stadiumVoteOpened,
+        closesAt: stadiumVoteOpened + VOTE_WINDOW,
+        others: { agree: 290, disagree: 122 }, // 412 votes so far
       },
-      {
-        id: 'movie-night',
-        groupId: 'roommates',
-        title: 'Movie night',
-        type: 'poll',
-        startedAt: at(-5 * HOUR, now),
-        unread: 0,
-        items: [
-          { kind: 'poll', pollId: 'p-movie', at: at(-5 * HOUR, now) },
-          {
-            kind: 'message',
-            message: {
-              id: 'm5',
-              authorId: 'gytis',
-              visibility: 'named',
-              text: 'Saturday at 20:00 in the living room. I’ll bring popcorn.',
-              at: at(-5 * HOUR + 3 * MIN, now),
-            },
-          },
-        ],
+    },
+    {
+      id: 'flea-market',
+      title: 'Move the flea market to Saturdays',
+      description:
+        'The monthly flea market is on Sunday mornings, when many students have gone home for the weekend. Saturday would bring more people.',
+      topic: 'events',
+      postedBy: 'Elisabetta',
+      postedAt: fleaPosted,
+      expiresAt: fleaPosted + SUPPORT_WINDOW,
+      supporters: 50,
+      supported: false,
+      vote: {
+        openedAt: fleaVoteOpened,
+        closesAt: fleaClosed,
+        others: { agree: 287, disagree: 101 }, // 388 votes, 74% agree
       },
-      {
-        id: 'dinner-friday',
-        groupId: 'roommates',
-        title: 'Dinner Friday',
-        type: 'discussion',
-        startedAt: at(-2 * DAY, now),
-        unread: 2,
-        items: [
-          ['elizabeth', 'I can cook on Friday. Pasta or curry?'],
-          ['gytis', 'Curry!'],
-          ['elisabetta', 'Pasta, but I’m happy either way.'],
-          ['elizabeth', 'Let’s keep talking, I’ll make a poll tomorrow.'],
-          ['gytis', 'I’ll buy the rice if it’s curry.'],
-          ['elisabetta', 'Can we eat at 19:30? I have class until 19.'],
-        ].map(([authorId, text], i) => ({
-          kind: 'message' as const,
-          message: {
-            id: `d${i}`,
-            authorId,
-            visibility: 'named' as const,
-            text,
-            at: at(-2 * DAY + i * 2 * HOUR, now),
-          },
-        })),
-      },
-      {
-        id: 'cleaning-rota',
-        groupId: 'roommates',
-        title: 'Cleaning rota',
-        type: 'poll',
-        startedAt: at(-12 * DAY, now),
-        unread: 0,
-        items: [],
-        decision: {
-          outcome: 'A weekly rota, starting Monday',
-          responsibleId: 'elizabeth',
-          done: true,
-          decidedAt: at(-10 * DAY, now),
-          votesCast: 4,
+      result: {
+        sentAt: fleaClosed,
+        reply: {
+          at: now - 4 * DAY,
+          text: 'Thank you. Starting in January, the flea market will move to the first Saturday of each month. We will look at how many people come after three months.',
         },
       },
-      {
-        id: 'shower-curtain',
-        groupId: 'roommates',
-        title: 'New shower curtain',
-        type: 'discussion',
-        startedAt: at(-6 * DAY, now),
-        unread: 0,
-        items: [],
-        decision: {
-          outcome: 'Buy one at IKEA, split the cost',
-          responsibleId: 'gytis',
-          done: false,
-          decidedAt: at(-4 * DAY, now),
-          votesCast: 3,
-        },
-      },
-      {
-        id: 'sunday-route',
-        groupId: 'run-club',
-        title: 'Sunday route',
-        type: 'poll',
-        startedAt: at(-7 * HOUR, now),
-        unread: 0,
-        items: [{ kind: 'poll', pollId: 'p-route', at: at(-7 * HOUR, now) }],
-      },
-      {
-        id: 'porto-trip',
-        groupId: 'erasmus',
-        title: 'Day trip to Porto',
-        type: 'discussion',
-        startedAt: at(-3 * DAY, now),
-        unread: 0,
-        items: [
-          {
-            kind: 'message',
-            message: {
-              id: 'pt1',
-              authorId: 'elisabetta',
-              visibility: 'named',
-              text: 'Who’s in for Porto in two weeks? Train is 1 hour.',
-              at: at(-3 * DAY, now),
-            },
-          },
-        ],
-      },
-    ],
-    notifications: [
-      {
-        id: 'n1',
-        groupId: 'roommates',
-        threadId: 'broken-fridge',
-        text: 'Elizabeth started a poll: Who calls the landlord about the fridge?',
-        at: at(-3 * HOUR, now),
-        read: false,
-      },
-      {
-        id: 'n2',
-        groupId: 'roommates',
-        threadId: 'dinner-friday',
-        text: '2 new comments in Dinner Friday',
-        at: at(-5 * HOUR, now),
-        read: false,
-      },
-      {
-        id: 'n3',
-        groupId: 'run-club',
-        threadId: 'sunday-route',
-        text: 'Jacob started a poll: Route for the Sunday run?',
-        at: at(-7 * HOUR, now),
-        read: false,
-      },
-      {
-        id: 'n4',
-        groupId: 'roommates',
-        threadId: 'cleaning-rota',
-        text: 'Decided: a weekly cleaning rota. Elizabeth takes care of it.',
-        at: at(-10 * DAY, now),
-        read: true,
-      },
-    ],
+    },
+    {
+      id: 'noise-alta',
+      title: 'Late-night noise in Alta',
+      description:
+        'Bars in Alta stay loud until 3 or 4 in the morning, even on weeknights. People who live there can’t sleep.',
+      topic: 'noise',
+      postedBy: 'Elizabeth',
+      postedAt: noisePosted,
+      expiresAt: noisePosted + SUPPORT_WINDOW, // expired 2 days ago
+      supporters: 22,
+      supported: false,
+    },
+  ]
+
+  const notifications: AppNotification[] = [
+    { id: 'n-vote-stadium', kind: 'vote', issueId: 'roadworks-stadium', at: stadiumVoteOpened, read: false },
+    { id: 'n-new-bus', kind: 'new', issueId: S1_ID, at: busPosted, read: true },
+    { id: 'n-new-stadium', kind: 'new', issueId: 'roadworks-stadium', at: stadiumPosted, read: true },
+    { id: 'n-new-parking', kind: 'new', issueId: 'parking-baixa', at: parkingExpires - SUPPORT_WINDOW, read: true },
+    { id: 'n-new-noise', kind: 'new', issueId: 'noise-alta', at: noisePosted, read: true },
+    { id: 'n-reply-flea', kind: 'reply', issueId: 'flea-market', at: now - 4 * DAY, read: true },
+    { id: 'n-result-flea', kind: 'result', issueId: 'flea-market', at: fleaClosed, read: true },
+  ]
+
+  return {
+    version: 4,
+    onboarded: false,
+    city: 'Coimbra',
+    topics: [],
+    issues,
+    notifications,
   }
 }

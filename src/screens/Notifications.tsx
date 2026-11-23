@@ -1,40 +1,65 @@
 import { useNavigate } from 'react-router-dom'
-import { ArrowLeft, BellOff } from 'lucide-react'
+import { ArrowLeft, BellOff, ChartNoAxesColumn, MessageSquareReply, Settings, Vote } from 'lucide-react'
 import { useStore } from '../data/store'
-import type { AppNotification } from '../data/types'
+import { entityFor, topicLabel } from '../data/city'
+import { visibleNotifications } from '../data/selectors'
+import type { AppNotification, Issue } from '../data/types'
+import { useToast } from '../components/Toast'
+import { TopicIcon } from '../components/Topic'
 import { IconButton, Screen, cx } from '../components/ui'
-import { GroupIconGlyph } from '../components/GroupIcon'
 import { ago } from '../lib/time'
+import { useNow } from '../lib/useNow'
 
-// The bell (D4): one place that collects every notification across groups.
-// This is the idea testers liked in the second home screen (Duarte: "I see
-// what is the most important thing I have to do"), without filling Home.
+// The bell (D4): one place for everything that pulls you back in. New
+// issues in your topics, city votes opening, results and replies (D23).
+// Every row opens the issue page, which shows whatever stage it's in now.
+
+function headline(n: AppNotification, issue: Issue) {
+  switch (n.kind) {
+    case 'new':
+      return `New issue in ${topicLabel(issue.topic)}`
+    case 'vote':
+      return 'City vote open'
+    case 'result':
+      return `Result sent to ${entityFor(issue.topic).name}`
+    case 'reply':
+      return `${entityFor(issue.topic).name} replied`
+  }
+}
+
+function KindIcon({ n, issue }: { n: AppNotification; issue: Issue }) {
+  const props = { size: 20, strokeWidth: 1.8, 'aria-hidden': true } as const
+  switch (n.kind) {
+    case 'new':
+      return <TopicIcon topic={issue.topic} size={20} />
+    case 'vote':
+      return <Vote {...props} />
+    case 'result':
+      return <ChartNoAxesColumn {...props} />
+    case 'reply':
+      return <MessageSquareReply {...props} />
+  }
+}
 
 export default function Notifications() {
   const { state, dispatch } = useStore()
   const navigate = useNavigate()
+  const toast = useToast()
+  const now = useNow(15_000)
 
-  const sorted = [...state.notifications].sort((a, b) => b.at - a.at)
+  const sorted = [...visibleNotifications(state)].sort((a, b) => b.at - a.at)
   const fresh = sorted.filter((n) => !n.read)
   const earlier = sorted.filter((n) => n.read)
 
-  const open = (n: AppNotification) => {
-    if (n.threadId) {
-      dispatch({ type: 'seenThread', threadId: n.threadId })
-      navigate(`/g/${n.groupId}/t/${n.threadId}`)
-    } else {
-      navigate(`/g/${n.groupId}`)
-    }
-  }
-
   const Row = ({ n }: { n: AppNotification }) => {
-    const group = state.groups.find((g) => g.id === n.groupId)
+    const issue = state.issues.find((i) => i.id === n.issueId)
+    if (!issue) return null
     return (
       <li>
         <button
           type="button"
-          onClick={() => open(n)}
-          className="flex w-full items-start gap-3 rounded-card bg-card p-4 text-left border border-line shadow-card transition active:scale-[0.99]"
+          onClick={() => navigate(`/issue/${issue.id}`)}
+          className="flex w-full items-start gap-3 rounded-card border border-line bg-card p-4 text-left shadow-card transition active:scale-[0.99]"
         >
           <span
             className={cx(
@@ -42,14 +67,16 @@ export default function Notifications() {
               n.read ? 'bg-fill text-ink' : 'bg-ink text-white',
             )}
           >
-            {group && <GroupIconGlyph icon={group.icon} size={20} />}
+            <KindIcon n={n} issue={issue} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className={cx('block text-[16px] leading-snug', !n.read && 'font-semibold')}>{n.text}</span>
-            <span className="mt-1 flex gap-2 text-[13px] text-muted">
-              <span>{group?.name}</span>
-              <span className="text-muted-light">{ago(n.at)}</span>
+            <span className={cx('block text-[14px]', n.read ? 'text-muted' : 'font-medium text-ink')}>
+              {headline(n, issue)}
             </span>
+            <span className={cx('mt-0.5 block text-[16px] leading-snug', !n.read && 'font-semibold')}>
+              {issue.title}
+            </span>
+            <span className="mt-1 block text-[13px] text-muted">{ago(n.at, now)}</span>
           </span>
           {!n.read && <span className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-ink" aria-label="New" />}
         </button>
@@ -60,19 +87,28 @@ export default function Notifications() {
   return (
     <Screen
       header={
-        <div className="flex items-center justify-between">
-          <IconButton label="Back to your groups" onClick={() => navigate('/')}>
+        <div className="flex items-center justify-between gap-2">
+          <IconButton label="Back to the city feed" onClick={() => navigate('/')}>
             <ArrowLeft size={20} strokeWidth={1.8} aria-hidden="true" />
           </IconButton>
-          {fresh.length > 0 && (
-            <button
-              type="button"
-              onClick={() => dispatch({ type: 'readNotifications' })}
-              className="h-11 rounded-full px-3 text-[15px] font-medium text-ink"
+          <div className="flex items-center gap-1">
+            {fresh.length > 0 && (
+              <button
+                type="button"
+                onClick={() => dispatch({ type: 'readNotifications' })}
+                className="h-11 rounded-full px-3 text-[15px] font-medium text-ink"
+              >
+                Mark all as read
+              </button>
+            )}
+            {/* Placeholder (D15): settings aren't designed in this prototype. */}
+            <IconButton
+              label="Notification settings"
+              onClick={() => toast('Settings aren’t part of this prototype')}
             >
-              Mark all as read
-            </button>
-          )}
+              <Settings size={20} strokeWidth={1.8} aria-hidden="true" />
+            </IconButton>
+          </div>
         </div>
       }
     >
