@@ -1,0 +1,2191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
+</head>
+<body>
+<!-- artifact:start -->
+<title>Instant Democracy Card Sort</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  /* Layout: the participant sorts on one screen (deck of cards on the left,
+     the app's parts as trays on the right); facilitator pages are a centred
+     reading column. Colours and type follow the Instant Democracy prototype:
+     monochrome, Outfit, white cards on light grey (DECISIONS.md D1). */
+  --canvas: #F4F4F5;
+  --card: #FFFFFF;
+  --fill: #EDEDEF;
+  --fill-strong: #E3E3E7;
+  --ink: #0A0A0A;
+  --ink-soft: #3F3F46;
+  --muted: #5F5F67;
+  --muted-light: #A1A1AA;
+  --line: #E4E4E7;
+  --line-strong: #CFCFD4;
+  --on-ink: #FFFFFF;
+  --shadow-card: 0 1px 2px rgba(10,10,10,.04), 0 4px 16px rgba(10,10,10,.04);
+  --shadow-lift: 0 20px 44px rgba(10,10,10,.22), 0 4px 10px rgba(10,10,10,.10);
+  --font: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --r-card: 22px;
+  --r-small: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --canvas: #0D0D0F; --card: #18181B; --fill: #1F1F23; --fill-strong: #29292E;
+    --ink: #F4F4F5; --ink-soft: #D4D4D8; --muted: #A1A1AA; --muted-light: #71717A;
+    --line: #2B2B30; --line-strong: #3F3F46; --on-ink: #0A0A0A;
+    --shadow-card: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.25);
+    --shadow-lift: 0 20px 44px rgba(0,0,0,.6), 0 4px 10px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --canvas: #0D0D0F; --card: #18181B; --fill: #1F1F23; --fill-strong: #29292E;
+  --ink: #F4F4F5; --ink-soft: #D4D4D8; --muted: #A1A1AA; --muted-light: #71717A;
+  --line: #2B2B30; --line-strong: #3F3F46; --on-ink: #0A0A0A;
+  --shadow-card: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.25);
+  --shadow-lift: 0 20px 44px rgba(0,0,0,.6), 0 4px 10px rgba(0,0,0,.4);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { box-sizing: border-box; height: 100%; }
+body { height: 100%; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--canvas); }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+#app { min-height: 100%; }
+#app.v-sort { height: 100%; }
+
+/* ---------- Reading pages ---------- */
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 760px; margin-inline: auto; padding-block: 40px 88px; display: flex; flex-direction: column; gap: 32px; }
+.page.wide { max-width: 1180px; }
+.head { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { display: inline-flex; gap: 12px; align-self: flex-start; background: var(--fill); color: var(--muted); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.title { font-size: clamp(34px, 5vw, 46px); line-height: 1.04; font-weight: 700; letter-spacing: -0.02em; }
+.lede { font-size: 18px; line-height: 1.45; color: var(--muted); max-width: 62ch; }
+.section { display: flex; flex-direction: column; gap: 14px; }
+.section-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.section-title { font-size: 23px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.section-sub { color: var(--muted); font-size: 15px; max-width: 70ch; margin-top: 4px; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--shadow-card); padding: 24px; display: flex; flex-direction: column; gap: 18px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow-card); font-size: 15px; font-weight: 500; text-decoration: none; color: var(--ink); }
+.back svg { width: 18px; height: 18px; }
+
+/* ---------- Buttons and fields ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 999px; border: 1px solid transparent; font-size: 17px; font-weight: 500; white-space: nowrap; text-decoration: none; transition: transform .12s ease, background-color .15s ease, border-color .15s ease, color .15s ease; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn svg { width: 20px; height: 20px; flex: none; }
+.btn-primary { background: var(--ink); color: var(--on-ink); }
+.btn-primary:hover:not(:disabled) { background: var(--ink-soft); }
+.btn-primary:disabled { background: var(--fill-strong); color: var(--muted); cursor: not-allowed; }
+.btn-secondary { background: var(--card); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-card); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--line-strong); }
+.btn-secondary:disabled { color: var(--muted-light); cursor: not-allowed; }
+.btn-quiet { background: transparent; color: var(--muted); padding: 0 12px; }
+.btn-quiet:hover { color: var(--ink); }
+.btn-sm { height: 44px; padding: 0 18px; font-size: 15px; }
+.btn-icon { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-card); color: var(--ink); padding: 0; }
+.btn-icon svg { width: 20px; height: 20px; }
+.btn-icon:hover { border-color: var(--line-strong); }
+.link-btn { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; text-underline-offset: 3px; font-weight: 500; }
+.field { display: flex; flex-direction: column; gap: 8px; }
+.label { font-size: 15px; font-weight: 600; }
+.hint { font-size: 14px; color: var(--muted); }
+.input, .textarea, .select { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 16px; padding: 0 16px; height: 52px; font-size: 17px; box-shadow: var(--shadow-card); outline: none; transition: box-shadow .15s ease; }
+.textarea { height: auto; min-height: 104px; padding: 12px 16px; resize: vertical; line-height: 1.4; }
+.select { padding-right: 8px; }
+.input:focus, .textarea:focus, .select:focus { box-shadow: 0 0 0 2px var(--ink); }
+.input.sm, .select.sm { height: 42px; font-size: 15px; border-radius: 12px; padding: 0 12px; }
+#code { max-width: 360px; }
+.check { display: inline-flex; align-items: center; gap: 10px; font-size: 16px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+
+/* ---------- Notes and banners ---------- */
+.note { display: flex; gap: 10px; align-items: flex-start; background: var(--fill); border-radius: 16px; padding: 12px 14px; font-size: 15px; line-height: 1.4; }
+.note > svg { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.note.strong { background: var(--ink); color: var(--on-ink); }
+.note .row { margin-top: 8px; }
+.note .btn-sm { height: 36px; padding: 0 14px; font-size: 14px; }
+
+/* ---------- Participant intro ---------- */
+.steps { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 14px; counter-reset: step; }
+.steps li { display: flex; gap: 12px; align-items: flex-start; font-size: 17px; line-height: 1.35; }
+.steps li::before { counter-increment: step; content: counter(step); flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; font-size: 14px; font-weight: 600; margin-top: -2px; }
+.bullets { padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 17px; line-height: 1.4; }
+.bullets li::marker { color: var(--muted-light); }
+.parts { display: flex; flex-wrap: wrap; gap: 8px; }
+.part { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--fill); font-size: 15px; font-weight: 500; }
+.part.unsure { background: transparent; border: 2px dashed var(--line-strong); }
+
+/* ---------- Sorting board ---------- */
+.sort { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 14px; padding-block: 14px 16px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.sort-top { display: flex; align-items: center; gap: 20px; min-height: 52px; }
+.sort-q { flex: 1 1 auto; min-width: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.pick-hint { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 17px; line-height: 1.3; }
+.pick-hint strong { font-weight: 600; }
+.progress { flex: none; display: flex; flex-direction: column; gap: 7px; width: clamp(150px, 18vw, 260px); }
+.progress-text { font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.progress-text strong { color: var(--ink); font-weight: 600; }
+.bar { height: 8px; border-radius: 999px; background: var(--fill-strong); overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--ink); border-radius: inherit; transition: width .4s ease; }
+.top-actions { flex: none; display: flex; gap: 10px; align-items: center; }
+.sort-main { min-height: 0; display: grid; grid-template-columns: clamp(250px, 25vw, 360px) minmax(0, 1fr); gap: 16px; }
+.deck, .tray { min-height: 0; display: flex; flex-direction: column; background: var(--fill); border: 2px solid transparent; border-radius: var(--r-card); transition: border-color .15s ease, background-color .15s ease; }
+.deck-head, .tray-head { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: 14px 14px 10px 16px; }
+.deck-head h2 { font-size: 19px; font-weight: 600; line-height: 1.2; }
+.pill { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); font-size: 14px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+/* Fades the bottom edge while more cards are hidden below, so nobody misses them. */
+.scroll.more-below { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent); }
+.deck-list, .tray-body { flex: 1 1 auto; min-height: 0; padding: 2px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
+.deck-empty, .tray-empty { margin: auto; padding: 12px; text-align: center; color: var(--muted); font-size: 15px; max-width: 28ch; }
+.board { min-height: 0; display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 2), minmax(0, 1fr)); gap: 16px; }
+.tray-title { min-width: 0; }
+.tray-title h3 { font-size: 19px; font-weight: 600; line-height: 1.2; }
+.tray-title p { font-size: 14px; color: var(--muted); margin-top: 3px; line-height: 1.3; }
+.count { flex: none; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); display: grid; place-items: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tray-unsure { background: transparent; border: 2px dashed var(--line-strong); }
+.btn-move { flex: none; height: 32px; padding: 0 10px 0 12px; border-radius: 999px; border: 0; background: var(--ink); color: var(--on-ink); font-size: 14px; font-weight: 500; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.btn-move kbd { font: inherit; font-size: 12px; min-width: 18px; text-align: center; border: 1px solid currentColor; border-radius: 6px; padding: 0 4px; line-height: 16px; opacity: .75; }
+#app.picking .tray, #app.picking .deck.can-return { cursor: pointer; }
+#app.picking .tray:hover, #app.picking .deck.can-return:hover { border-color: var(--ink); border-style: solid; }
+html.is-dragging .tray, html.is-dragging .deck { border-color: var(--line-strong); border-style: dashed; }
+html.is-dragging .is-over, .is-over { border-color: var(--ink); border-style: solid; background: var(--fill-strong); }
+
+/* ---------- Cards ---------- */
+.card { flex: none; display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 0; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-small); padding: 11px 14px 11px 9px; font-size: 16px; font-weight: 500; line-height: 1.3; box-shadow: var(--shadow-card); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; transition: border-color .15s ease, background-color .15s ease, opacity .15s ease; }
+.card:hover { border-color: var(--line-strong); }
+.card .grip { flex: none; width: 14px; height: 20px; color: var(--muted-light); display: grid; place-items: center; }
+.card .grip svg { width: 12px; height: 18px; }
+.card-text { min-width: 0; overflow-wrap: anywhere; }
+.tray .card { font-size: 15px; padding: 9px 12px 9px 8px; }
+.card.is-selected { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.card.is-selected .grip { color: inherit; opacity: .6; }
+.card.is-origin { opacity: .35; border-style: dashed; box-shadow: none; }
+.card.just-placed { animation: placed .8s ease-out; }
+@keyframes placed { from { box-shadow: 0 0 0 3px var(--ink); } to { box-shadow: var(--shadow-card); } }
+.ghost { position: fixed; left: 0; top: 0; z-index: 1000; pointer-events: none; box-shadow: var(--shadow-lift); will-change: transform; }
+html.is-dragging, html.is-dragging * { cursor: grabbing !important; }
+
+/* ---------- Questions and thanks ---------- */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow-card); font-size: 15px; font-weight: 500; text-align: left; line-height: 1.25; }
+.chip.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.chip-group { display: flex; flex-direction: column; gap: 8px; }
+.chip-group + .chip-group { margin-top: 6px; }
+.chip-group-name { font-size: 14px; font-weight: 600; color: var(--muted); }
+.chip:disabled { opacity: .45; cursor: not-allowed; }
+.chip svg { width: 16px; height: 16px; flex: none; }
+.divider { display: flex; align-items: center; gap: 14px; color: var(--muted); font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line-strong); }
+.mini-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); gap: 10px; }
+.mini-tray { background: var(--fill); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.mini-tray.unsure { background: transparent; border: 2px dashed var(--line-strong); }
+.mini-tray h3 { font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; gap: 8px; }
+.mini-tray ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.mini-tray li { font-size: 14px; line-height: 1.3; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 6px 9px; }
+.mini-tray li.hard { border-color: var(--ink); }
+.mini-tray .none { font-size: 14px; color: var(--muted); }
+
+/* ---------- Results ---------- */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 32px; font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 14px; }
+.nav-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 12px; }
+.nav-col { background: var(--fill); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.nav-col.unsure { background: transparent; border: 2px dashed var(--line-strong); }
+.nav-col h3 { font-size: 17px; font-weight: 600; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.nav-col h3 span { font-size: 14px; color: var(--muted); font-weight: 500; }
+.nav-col ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.nav-item { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; font-size: 14px; line-height: 1.3; display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.nav-item .pct { font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.nav-item .why { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.nav-col .none { font-size: 14px; color: var(--muted); }
+.split-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+.diff-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.diff { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.diff b { font-weight: 600; }
+.diff span { color: var(--muted); font-size: 15px; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: middle; }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+th[scope="row"] { font-weight: 500; min-width: 220px; position: sticky; left: 0; background: var(--card); z-index: 1; }
+th[scope="row"] small { display: block; font-size: 12px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.matrix td.cell { position: relative; text-align: center; min-width: 84px; font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--ink) calc(var(--p, 0) * 0.38%), var(--card)); }
+.matrix td.cell small { display: block; font-size: 12px; opacity: .7; }
+.matrix td.cell.zero { color: var(--muted-light); }
+.matrix td.cell.top { font-weight: 700; }
+.matrix td.cell.guess::after { content: ""; position: absolute; top: 6px; right: 6px; width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; opacity: .85; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; margin-right: 6px; vertical-align: -1px; }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); white-space: nowrap; }
+.tag.clear { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.tag.mostly { background: var(--fill-strong); border-color: var(--fill-strong); }
+.tag.split { background: transparent; border-style: dashed; border-color: var(--line-strong); }
+.agree { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; }
+.segmented { display: inline-flex; background: var(--fill); border-radius: 999px; padding: 4px; }
+.segmented button { border: 0; background: transparent; height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.segmented button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.sessions { list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+.sessions > li + li { border-top: 1px solid var(--line); }
+.s-sum { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 14px 16px; background: none; border: 0; text-align: left; font-size: 15px; }
+.s-sum:hover { background: var(--canvas); }
+.s-code { font-weight: 600; min-width: 64px; }
+.s-meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+.s-chev { margin-left: auto; color: var(--muted); }
+.s-chev svg { width: 18px; height: 18px; transition: transform .15s ease; display: block; }
+li.open .s-chev svg { transform: rotate(180deg); }
+.s-body { padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 14px; }
+.s-text { font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.s-text b { font-weight: 600; }
+.empty { text-align: center; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.empty p { max-width: 52ch; color: var(--muted); }
+
+/* ---------- Setup ---------- */
+.edit-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.edit-row { display: grid; grid-template-columns: 30px minmax(0, 1.2fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.edit-row.card-row { grid-template-columns: 30px minmax(0, 1.5fr) minmax(130px, .6fr) minmax(0, 1fr) 44px; }
+.edit-num { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.save-bar { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-lift); }
+.save-bar .state { padding-left: 10px; color: var(--muted); font-size: 15px; margin-right: auto; }
+.errors { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 15px; font-weight: 500; }
+
+/* ---------- Dialog and toast ---------- */
+.dialog { border: 0; padding: 0; border-radius: var(--r-card); background: var(--card); color: var(--ink); width: min(540px, calc(100vw - 32px)); box-shadow: var(--shadow-lift); }
+.dialog::backdrop { background: rgba(10,10,10,.42); }
+.dialog-inner { padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.dialog-inner h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+.dialog-inner p { color: var(--muted); }
+.dialog-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+.menu { display: flex; flex-direction: column; gap: 8px; }
+.menu button { justify-content: flex-start; }
+.copy-area { width: 100%; height: 220px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; border: 1px solid var(--line); border-radius: 12px; padding: 10px; background: var(--canvas); color: var(--ink); resize: vertical; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); z-index: 1100; max-width: calc(100vw - 32px); background: var(--ink); color: var(--on-ink); border-radius: 999px; padding: 12px 20px; font-size: 15px; font-weight: 500; box-shadow: var(--shadow-lift); }
+
+/* ---------- Short laptop screens: tighter board so more cards show ---------- */
+@media (max-height: 800px) and (min-width: 1000px) {
+  .sort { padding-block: 10px 12px; gap: 10px; }
+  .sort-top { min-height: 46px; }
+  .sort-q { font-size: 20px; }
+  .sort-main, .board { gap: 12px; }
+  .deck-head, .tray-head { padding: 10px 12px 8px 14px; }
+  .tray-title h3, .deck-head h2 { font-size: 17px; }
+  .tray-title p { font-size: 13px; margin-top: 1px; }
+  .deck-list, .tray-body { gap: 6px; padding: 2px 10px 10px; }
+  .card { padding: 9px 12px 9px 8px; font-size: 15px; }
+  .tray .card { padding: 7px 10px 7px 7px; font-size: 14px; }
+}
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 999px) {
+  #app.v-sort { height: auto; }
+  .sort { height: auto; min-height: 100%; grid-template-rows: auto auto; }
+  .sort-top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--canvas); padding-block: 10px; margin-block: -10px; flex-wrap: wrap; gap: 12px 16px; }
+  .sort-q, .pick-hint { flex-basis: 100%; }
+  .progress { flex: 1 1 160px; width: auto; }
+  .sort-main { grid-template-columns: minmax(0, 1fr); }
+  .deck { max-height: 44vh; }
+  .board { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; }
+  .tray { min-height: 150px; }
+  .tray-body { max-height: 300px; }
+  .edit-row, .edit-row.card-row { grid-template-columns: 26px minmax(0, 1fr) 44px; }
+  .edit-row > :nth-child(3), .edit-row.card-row > :nth-child(3), .edit-row.card-row > :nth-child(4) { grid-column: 2; }
+  .edit-row > :last-child { grid-column: 3; grid-row: 1; }
+}
+@media (max-width: 560px) {
+  .board { grid-template-columns: minmax(0, 1fr); }
+  .top-actions { flex: 1 1 100%; }
+  .top-actions .btn-primary { flex: 1; }
+  .panel { padding: 18px; }
+  .save-bar { border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+
+<div id="app"><noscript>This card sort needs JavaScript.</noscript></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="sr" class="sr-only" aria-live="polite"></div>
+<dialog id="dialog" class="dialog" aria-labelledby="dialog-title"></dialog>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   The study
+   A closed card sort for the navigation of Instant Democracy (prototype v4).
+   Participants put each card in the part of the app where they would look
+   for it, or in Not sure. Cards and parts can be changed on the "Cards and
+   categories" page; these are the defaults. "expected" is the team's own
+   guess, so the results can show where participants disagree with it.
+   ===================================================================== */
+
+const UNSURE = 'unsure';
+const TOOL = 'instant-democracy-card-sort';
+
+const DEFAULT_CONFIG = {
+  title: 'Instant Democracy card sort',
+  categories: [
+    { id: 'home', name: 'Home', description: 'The Coimbra feed, the first screen you see' },
+    { id: 'notifications', name: 'Notifications', description: 'Updates the app sends you' },
+    { id: 'profile', name: 'Profile', description: 'Your own page in the app' },
+    { id: 'settings', name: 'Settings', description: 'Options you can change' },
+    { id: 'help', name: 'Help', description: 'Answers and support' },
+  ],
+  unsure: { enabled: true, name: 'Not sure', description: 'If you can’t decide, put the card here' },
+  cards: [
+    { id: 'c01', label: 'Issues that still need supporters', expected: 'home', note: 'v4: the feed, Open tab. An easy one to start.' },
+    { id: 'c02', label: 'City votes that are open now', expected: 'home', note: 'v4: the feed (Open tab) and the bell (City vote open).' },
+    { id: 'c03', label: 'Results of city votes that have closed', expected: 'home', note: 'v4: the feed, Closed tab.' },
+    { id: 'c04', label: 'Issues that didn’t get 50 supporters in time', expected: 'home', note: 'v4: the feed, Closed tab, shown as Expired (D22).' },
+    { id: 'c05', label: 'Issues about one topic, like Transport', expected: 'home', note: 'Not in v4. A filter on the feed, or part of picking topics?' },
+    { id: 'c06', label: 'Search for an issue', expected: 'home', note: 'Not in v4. An easy one.' },
+    { id: 'c07', label: 'Issues you posted', expected: 'profile', note: 'Not in v4. The issue page only says Posted by you.' },
+    { id: 'c08', label: 'Issues you support', expected: 'profile', note: 'Not in v4.' },
+    { id: 'c09', label: 'How you voted in past city votes', expected: 'profile', note: 'v4: (your vote) on each result. Only you can see it (D20).' },
+    { id: 'c10', label: 'The name others see when you post', expected: 'profile', note: 'v4: Posted by Sofia on the issue page.' },
+    { id: 'c11', label: 'A new issue in one of your topics', expected: 'notifications', note: 'v4: the bell, New issue in Transport (D23).' },
+    { id: 'c12', label: 'An issue you support reached 50', expected: 'notifications', note: 'v4: everyone gets City vote open; supporters get nothing extra.' },
+    { id: 'c13', label: 'Your issue expired before it reached 50', expected: 'notifications', note: 'v4: only shown in the Closed tab, no notification (D22).' },
+    { id: 'c14', label: 'The result of a city vote you took part in', expected: 'notifications', note: 'v4: the bell, Result sent to SMTUC.' },
+    { id: 'c15', label: 'Replies from SMTUC and the Câmara Municipal', expected: 'notifications', note: 'v4: the bell (SMTUC replied) and the result page (D21).' },
+    { id: 'c16', label: 'Choose the topics you care about', expected: 'settings', note: 'v4: only in onboarding (D23).' },
+    { id: 'c17', label: 'Pause alerts for a while', expected: 'settings', note: 'Not in v4. The gear on Notifications is a placeholder.' },
+    { id: 'c18', label: 'Switch to another city', expected: 'settings', note: 'Not in v4. The feed header says Coimbra.' },
+    { id: 'c19', label: 'Change the app’s language', expected: 'settings', note: 'Not in v4. An easy one.' },
+    { id: 'c20', label: 'Delete your account', expected: 'settings', note: 'Not in v4.' },
+    { id: 'c21', label: 'How an issue gets to a city vote', expected: 'help', note: 'v4: the three steps in onboarding.' },
+    { id: 'c22', label: 'Who can see how you voted', expected: 'help', note: 'v4: Your vote is private, after voting (D20).' },
+    { id: 'c23', label: 'Which organisations receive the results', expected: 'help', note: 'v4: Sent to SMTUC or Câmara Municipal (D21).' },
+    { id: 'c24', label: 'Report a fake or offensive issue', expected: 'help', note: 'v4: the flag on the issue page (placeholder). Not sure is a likely answer.' },
+    { id: 'c25', label: 'Send feedback about the app', expected: 'help', note: 'Not in v4.' },
+    { id: 'c26', label: 'How often the city replies to results', expected: 'help', note: 'Not in v4. A trust detail for António.' },
+  ],
+  options: { shuffle: true, showDescriptions: true, askQuestions: true },
+};
+
+const APP_STEPS = [
+  'Someone posts a local problem, called an issue.',
+  'If 50 people support it in time, the whole city votes on it, privately.',
+  'The result goes straight to whoever can fix it, like SMTUC (the city buses) or the Câmara Municipal.',
+];
+const MAX_HARD = 3;
+
+/* =====================================================================
+   Small helpers
+   ===================================================================== */
+
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const now = () => Date.now();
+const DOM_PROPS = new Set(['value', 'checked', 'disabled', 'selected', 'indeterminate']);
+
+/** Build an element. Text is always set as text, never as markup. */
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  if (props) {
+    for (const k in props) {
+      const v = props[k];
+      if (v == null || v === false) continue;
+      if (k === 'class') el.className = v;
+      else if (k === 'style') {
+        for (const s in v) {
+          if (s.startsWith('--')) el.style.setProperty(s, v[s]);
+          else el.style[s] = v[s];
+        }
+      } else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (DOM_PROPS.has(k)) el[k] = v;
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+  }
+  add(el, kids);
+  return el;
+}
+function add(el, kids) {
+  for (const k of kids.flat(Infinity)) {
+    if (k == null || k === false || k === '') continue;
+    el.append(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return el;
+}
+
+const SVG = {
+  grip: '<svg viewBox="0 0 12 18" fill="currentColor" aria-hidden="true"><circle cx="3" cy="3" r="1.5"/><circle cx="9" cy="3" r="1.5"/><circle cx="3" cy="9" r="1.5"/><circle cx="9" cy="9" r="1.5"/><circle cx="3" cy="15" r="1.5"/><circle cx="9" cy="15" r="1.5"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>',
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>',
+  arrow: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>',
+  upload: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21V9"/><path d="m7 14 5-5 5 5"/><path d="M5 3h14"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+  expand: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
+  cloud: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 1 0-1.3-8.8A6 6 0 0 0 4.6 13.4 3.5 3.5 0 0 0 7 19h10.5Z"/></svg>',
+  laptop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>',
+  chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
+};
+function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = SVG[name];
+  return t.content.firstElementChild;
+}
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function median(nums) {
+  if (!nums.length) return null;
+  const a = nums.slice().sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+function pct(x) { return Math.round(x * 100) + '%'; }
+function minutes(ms) {
+  if (ms == null || !isFinite(ms)) return '';
+  const m = ms / 60000;
+  return m < 1 ? 'under 1 min' : Math.round(m) + ' min';
+}
+function fmtDate(ts) {
+  if (!ts) return '';
+  try {
+    return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ts);
+  } catch (e) { return new Date(ts).toLocaleString(); }
+}
+function plural(n, one, many) { return n === 1 ? one : many; }
+function uniqueId(prefix, taken) {
+  let id;
+  do { id = prefix + Math.random().toString(36).slice(2, 7); } while (taken.has(id));
+  return id;
+}
+
+/* Browser storage. It can be missing or throw (private windows, blocked
+   storage), so every call is wrapped and the page works without it. */
+const LS = { sessions: 'idcs:sessions', config: 'idcs:config', current: 'idcs:current', outbox: 'idcs:outbox' };
+const ls = {
+  get(k, fallback) {
+    try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
+  },
+  set(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; }
+  },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+
+/* =====================================================================
+   Where results are kept
+   Inside the claude.ai artifact, sessions go to the artifact's database
+   (db capability), so results from every session and laptop end up in one
+   place. Opened as a plain file, it keeps them in this browser and the
+   Results page can download and import backups. Every session is also
+   written to this browser first, so nothing is lost if the network drops:
+   unsent sessions wait in an outbox and upload when the database answers.
+   ===================================================================== */
+
+const store = {
+  inViewer: !!(window.claude && typeof window.claude.use === 'function'),
+  mode: 'local', // 'connecting' | 'db' | 'local'
+  db: null,
+  downloads: null,
+  downloadsP: Promise.resolve(null),
+  dbSessions: new Map(),
+  sessionsReady: false,
+  configReady: false,
+  config: null,
+  slow: false,
+  problem: '',
+  chains: new Map(),
+  retryTimer: 0,
+};
+
+function getConfig() { return normalizeConfig(store.config); }
+
+function normalizeConfig(c) {
+  const d = DEFAULT_CONFIG;
+  if (!c || !Array.isArray(c.cards) || !Array.isArray(c.categories)) return clone(d);
+  const cats = c.categories
+    .filter((x) => x && x.id && typeof x.name === 'string')
+    .map((x) => ({ id: String(x.id), name: x.name, description: typeof x.description === 'string' ? x.description : '' }));
+  const cards = c.cards
+    .filter((x) => x && x.id && typeof x.label === 'string')
+    .map((x) => ({ id: String(x.id), label: x.label, expected: typeof x.expected === 'string' ? x.expected : '', note: typeof x.note === 'string' ? x.note : '' }));
+  if (cats.length < 1 || cards.length < 1) return clone(d);
+  return {
+    title: typeof c.title === 'string' && c.title.trim() ? c.title : d.title,
+    categories: cats,
+    unsure: { ...d.unsure, ...(c.unsure && typeof c.unsure === 'object' ? c.unsure : {}) },
+    cards,
+    options: { ...d.options, ...(c.options && typeof c.options === 'object' ? c.options : {}) },
+    updatedAt: c.updatedAt || null,
+  };
+}
+
+function validSession(s) {
+  return !!(s && typeof s.id === 'string' && Array.isArray(s.order) && s.placements && typeof s.placements === 'object' && Array.isArray(s.cards));
+}
+function localSessions() { const v = ls.get(LS.sessions, []); return Array.isArray(v) ? v.filter(validSession) : []; }
+function outbox() { const v = ls.get(LS.outbox, []); return Array.isArray(v) ? v.filter(validSession) : []; }
+function setOutbox(list) { if (list.length) ls.set(LS.outbox, list); else ls.del(LS.outbox); }
+
+function allSessions() {
+  if (store.mode === 'db') {
+    const m = new Map(store.dbSessions);
+    for (const s of outbox()) m.set(s.id, { ...s, pending: true });
+    return [...m.values()].filter(validSession);
+  }
+  const m = new Map(localSessions().map((s) => [s.id, s]));
+  return [...m.values()];
+}
+function doneSessions() {
+  return allSessions().filter((s) => s.sortedAt).sort((a, b) => (a.startedAt || a.createdAt || 0) - (b.startedAt || b.createdAt || 0));
+}
+
+function writeDoc(path, data) {
+  // One write at a time per document: chain them.
+  const prev = store.chains.get(path) || Promise.resolve();
+  const next = prev.catch(() => {}).then(() => store.db.doc(path).set(data));
+  store.chains.set(path, next);
+  return next;
+}
+async function withRetry(fn) {
+  try { return await fn(); } catch (e) {
+    if (e && (e.code === 'unavailable' || e.code === 'resource_exhausted')) {
+      await sleep(600 + Math.random() * 900);
+      return fn();
+    }
+    throw e;
+  }
+}
+const UNREACHABLE = 'Couldn’t reach the results store.';
+function errorText(e) {
+  const code = e && e.code;
+  if (code === 'invalid_argument') return 'This account can’t save to the results store (it may only have view access). Sessions are kept on this laptop: download a backup from Results and send it to the owner.';
+  if (code === 'quota_exceeded') return 'The results store is full. Download a backup and delete old practice runs.';
+  if (code === 'revoked' || code === 'not_granted') return 'This page can no longer save to the results store. Reload it, or download a backup.';
+  return UNREACHABLE;
+}
+
+async function saveSession(s) {
+  const clean = clone(s);
+  delete clean.pending;
+  clean.updatedAt = now();
+  // 1. Always keep a copy in this browser first.
+  const list = localSessions().filter((x) => x.id !== clean.id);
+  list.push(clean);
+  ls.set(LS.sessions, list);
+  // 2. Inside the artifact, queue it for the database.
+  if (!store.inViewer) { softRender(); return true; }
+  setOutbox([...outbox().filter((x) => x.id !== clean.id), clean]);
+  if (store.mode !== 'db') { softRender(); return false; }
+  return flushOne(clean);
+}
+async function flushOne(s) {
+  try {
+    await withRetry(() => writeDoc('sessions/' + s.id, s));
+    setOutbox(outbox().filter((x) => x.id !== s.id || (x.updatedAt || 0) > (s.updatedAt || 0)));
+    store.problem = '';
+    softRender();
+    return true;
+  } catch (e) {
+    store.problem = errorText(e);
+    // A refused write (no permission, or too big) won't succeed on retry.
+    if (!(e && (e.code === 'invalid_argument' || e.code === 'revoked' || e.code === 'not_granted'))) scheduleRetry();
+    softRender();
+    return false;
+  }
+}
+async function flushOutbox() {
+  if (store.mode !== 'db') return;
+  for (const s of outbox()) await flushOne(s);
+}
+function scheduleRetry() {
+  clearTimeout(store.retryTimer);
+  store.retryTimer = setTimeout(flushOutbox, 30000);
+}
+async function deleteSession(id) {
+  ls.set(LS.sessions, localSessions().filter((x) => x.id !== id));
+  setOutbox(outbox().filter((x) => x.id !== id));
+  if (store.mode === 'db') {
+    try { await withRetry(() => store.db.doc('sessions/' + id).delete()); } catch (e) { store.problem = errorText(e); }
+  }
+  softRender();
+}
+async function saveConfig(cfg) {
+  const clean = { ...clone(cfg), updatedAt: now() };
+  if (store.mode === 'db') {
+    await withRetry(() => writeDoc('config/study', clean));
+  } else {
+    if (!ls.set(LS.config, clean)) throw new Error('storage');
+  }
+  store.config = clean;
+}
+
+async function initStorage() {
+  if (!store.inViewer) {
+    store.mode = 'local';
+    store.config = ls.get(LS.config, null);
+    store.sessionsReady = store.configReady = true;
+    render();
+    return;
+  }
+  store.mode = 'connecting';
+  store.config = ls.get(LS.config, null);
+  store.downloadsP = Promise.resolve(window.claude.use('downloads')).catch(() => null);
+  store.downloadsP.then((d) => { store.downloads = d || null; });
+  let db = null;
+  try { db = await Promise.race([window.claude.use('db'), sleep(12000).then(() => null)]); } catch (e) { db = null; }
+  if (!db) {
+    store.mode = 'local';
+    store.sessionsReady = store.configReady = true;
+    softRender();
+    return;
+  }
+  store.db = db;
+  store.mode = 'db';
+  store.config = null;
+  subscribeDb();
+  softRender();
+}
+
+function subscribeDb() {
+  const slowTimer = setTimeout(() => {
+    store.slow = !store.sessionsReady;
+    store.sessionsReady = store.configReady = true; // stop waiting; work with what we have
+    softRender();
+  }, 10000);
+  store.db.collection('sessions').onSnapshot((snap) => {
+    const m = new Map();
+    for (const d of snap.docs) { const data = d.data(); if (data) m.set(d.id, data); }
+    store.dbSessions = m;
+    store.sessionsReady = true;
+    if (!snap.metadata.fromCache) { store.slow = false; clearTimeout(slowTimer); }
+    softRender();
+    if (!snap.metadata.fromCache) flushOutbox();
+  }, (e) => {
+    store.problem = errorText(e);
+    softRender();
+    if (e && e.code === 'unavailable') setTimeout(subscribeDb, 5000);
+  });
+  store.db.doc('config/study').onSnapshot((snap) => {
+    store.config = snap.exists ? snap.data() : null;
+    store.configReady = true;
+    // An untouched edit form is rebuilt from the newest saved cards.
+    if (app.setup.draft && !app.setup.dirty) app.setup.draft = null;
+    softRender();
+  }, () => {
+    store.configReady = true;
+    softRender();
+  });
+}
+
+/* =====================================================================
+   App state and routing
+   ===================================================================== */
+
+const PARTICIPANT_VIEWS = new Set(['intro', 'sort', 'questions', 'thanks']);
+const app = {
+  view: 'start',
+  current: null,        // the session being run
+  resumable: null,      // an unfinished session found in this browser
+  selected: null,       // a card picked with a click or Enter, waiting for a place
+  justPlaced: null,
+  focusId: null,
+  saveState: '',
+  startCode: null,      // what the facilitator typed, kept across re-renders
+  startPractice: false,
+  results: { includePractice: false, sort: 'agreement', example: false, hardAll: false, open: new Set() },
+  setup: { draft: null, dirty: false, errors: [] },
+};
+
+function render() {
+  const root = document.getElementById('app');
+  const active = document.activeElement;
+  const activeId = active && active !== document.body ? active.id : '';
+  let sel = null;
+  if (activeId && active.setSelectionRange && typeof active.selectionStart === 'number') sel = [active.selectionStart, active.selectionEnd];
+  const scrolls = {};
+  root.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
+
+  const view = VIEWS[app.view] || VIEWS.start;
+  root.className = 'v-' + app.view + (app.view === 'sort' && app.selected ? ' picking' : '');
+  root.replaceChildren(view());
+
+  root.querySelectorAll('[data-scroll]').forEach((el) => {
+    if (scrolls[el.dataset.scroll] != null) el.scrollTop = scrolls[el.dataset.scroll];
+  });
+  const focusId = app.focusId || activeId;
+  app.focusId = null;
+  if (focusId) {
+    const el = document.getElementById(focusId);
+    if (el) {
+      el.focus({ preventScroll: true });
+      if (sel && focusId === activeId && el.setSelectionRange) { try { el.setSelectionRange(sel[0], sel[1]); } catch (e) { /* ignore */ } }
+    }
+  }
+  if (app.view === 'sort') { revealJustPlaced(); root.querySelectorAll('.scroll').forEach(scrollHint); }
+}
+function scrollHint(el) {
+  el.classList.toggle('more-below', el.scrollTop + el.clientHeight < el.scrollHeight - 4);
+}
+document.addEventListener('scroll', (e) => {
+  const t = e.target;
+  if (t && t.classList && t.classList.contains('scroll')) scrollHint(t);
+}, true);
+window.addEventListener('resize', () => { document.querySelectorAll('.scroll').forEach(scrollHint); });
+/** Re-render after data arrives, but never under a participant's hands. */
+function softRender() {
+  if (PARTICIPANT_VIEWS.has(app.view)) { if (app.view === 'thanks') updateSaveNote(); return; }
+  if (app.view === 'setup' && app.setup.dirty) return;
+  render();
+}
+function go(view) {
+  app.view = view;
+  if (!PARTICIPANT_VIEWS.has(view)) {
+    const want = '#' + view;
+    if (location.hash !== want) { location.hash = view; return; } // hashchange renders
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+function route() {
+  if (PARTICIPANT_VIEWS.has(app.view) && app.current) return; // a session is running
+  const hash = location.hash.replace(/^#/, '');
+  app.view = hash === 'results' ? 'results' : hash === 'setup' ? 'setup' : 'start';
+  render();
+  window.scrollTo(0, 0);
+}
+
+let toastTimer = 0;
+function toast(text) {
+  const t = document.getElementById('toast');
+  t.textContent = text;
+  t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2800);
+}
+function announce(text) {
+  const sr = document.getElementById('sr');
+  sr.textContent = '';
+  setTimeout(() => { sr.textContent = text; }, 30);
+}
+
+/* In-page dialog: the artifact viewer doesn't show alert() or confirm(). */
+function openDialog(title, body, actions) {
+  const dlg = document.getElementById('dialog');
+  const close = () => { if (dlg.open) dlg.close(); };
+  const buttons = actions.map((a) => h('button', {
+    type: 'button',
+    class: 'btn btn-sm ' + (a.primary ? 'btn-primary' : 'btn-secondary'),
+    onclick: () => { close(); if (a.run) a.run(); },
+  }, a.label));
+  dlg.replaceChildren(h('div', { class: 'dialog-inner' },
+    h('h2', { id: 'dialog-title' }, title),
+    body,
+    buttons.length ? h('div', { class: 'dialog-actions' }, buttons) : null));
+  if (typeof dlg.showModal === 'function') { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
+  const first = dlg.querySelector('.btn-primary') || dlg.querySelector('button');
+  if (first) first.focus();
+  return close;
+}
+function confirmDialog(title, text, okLabel, onOk, cancelLabel) {
+  openDialog(title, h('p', null, text), [
+    { label: cancelLabel || 'Cancel' },
+    { label: okLabel, primary: true, run: onOk },
+  ]);
+  // Confirmations are for things that can't be undone: start on the safe choice.
+  const cancel = document.querySelector('#dialog .dialog-actions button');
+  if (cancel) cancel.focus();
+}
+function dialogOpen() { const d = document.getElementById('dialog'); return d && d.open; }
+
+/* =====================================================================
+   Running a session
+   ===================================================================== */
+
+function createSession(code, practice) {
+  const cfg = getConfig();
+  const ids = cfg.cards.map((c) => c.id);
+  return {
+    id: 's-' + now().toString(36) + '-' + Math.random().toString(36).slice(2, 6),
+    tool: TOOL,
+    toolVersion: 1,
+    code,
+    practice: !!practice,
+    excluded: false,
+    status: 'intro',
+    createdAt: now(),
+    startedAt: null,
+    sortedAt: null,
+    finishedAt: null,
+    cards: cfg.cards.map((c) => ({ id: c.id, label: c.label, expected: c.expected || '' })),
+    categories: cfg.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '' })),
+    unsure: cfg.unsure.enabled ? { name: cfg.unsure.name || 'Not sure', description: cfg.unsure.description || '' } : null,
+    options: { showDescriptions: !!cfg.options.showDescriptions, askQuestions: !!cfg.options.askQuestions },
+    order: cfg.options.shuffle ? shuffle(ids) : ids,
+    placements: {},
+    placedAt: {},
+    moves: {},
+    history: [],
+    hardest: [],
+    comment: '',
+    notes: '',
+    unsortedLeft: 0,
+  };
+}
+function trays(s) {
+  const list = s.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '' }));
+  if (s.unsure) list.push({ id: UNSURE, name: s.unsure.name || 'Not sure', description: s.unsure.description || '', unsure: true });
+  return list;
+}
+function cardMap(s) { return Object.fromEntries(s.cards.map((c) => [c.id, c])); }
+function persistCurrent() { if (app.current) ls.set(LS.current, app.current); }
+/** P1, P2… for participants; Practice 1, Practice 2… for practice runs, so a
+    practice run never uses up P1. */
+function nextCode(practice) {
+  const list = allSessions().filter((s) => !!s.practice === !!practice);
+  const used = new Set(allSessions().map((s) => String(s.code || '').trim().toUpperCase()));
+  const prefix = practice ? 'Practice ' : 'P';
+  let n = list.filter((s) => s.sortedAt).length + 1;
+  while (used.has((prefix + n).toUpperCase())) n++;
+  return prefix + n;
+}
+
+function startSession() {
+  const input = document.getElementById('code');
+  const code = (input && input.value.trim()) || nextCode(app.startPractice);
+  const practice = app.startPractice;
+  const begin = () => {
+    app.resumable = null;
+    app.current = createSession(code, practice);
+    app.selected = null;
+    app.saveState = '';
+    app.startCode = null;
+    app.startPractice = false;
+    persistCurrent();
+    go('intro');
+  };
+  const r = app.resumable;
+  if (r && r.status !== 'finished' && !r.sortedAt) {
+    confirmDialog('Start a new session?', `${r.code}’s sort isn’t finished. If you start a new session, it’s thrown away.`, 'Start new session', begin);
+  } else begin();
+}
+function beginSorting() {
+  const s = app.current;
+  if (!s.startedAt) s.startedAt = now();
+  s.status = 'sorting';
+  persistCurrent();
+  go('sort');
+  announce(`${s.order.length} cards to sort.`);
+}
+
+function moveCard(id, to, how) {
+  const s = app.current;
+  if (!s) return;
+  const from = s.placements[id] || null;
+  if (from === to) { render(); return; }
+  if (to) {
+    s.placements[id] = to;
+    s.placedAt[id] = now();
+    s.moves[id] = (s.moves[id] || 0) + 1;
+  } else {
+    delete s.placements[id];
+    delete s.placedAt[id];
+  }
+  // Objects, not nested arrays: document stores often reject arrays inside arrays.
+  s.history.push({ c: id, to: to || 'deck', t: Math.round((now() - (s.startedAt || now())) / 100) / 10 });
+  app.justPlaced = to ? id : null;
+  persistCurrent();
+  const left = s.order.filter((x) => !s.placements[x]);
+  const where = to ? trays(s).find((t) => t.id === to) : null;
+  const label = cardMap(s)[id].label;
+  announce(`${label}: ${where ? 'moved to ' + where.name : 'back with the cards'}. ${left.length} ${plural(left.length, 'card', 'cards')} left.`);
+  if (how === 'keys') {
+    app.focusId = left.length ? 'card-' + left[0] : 'done-btn';
+  }
+  render();
+}
+function revealJustPlaced() {
+  const id = app.justPlaced;
+  if (!id) return;
+  app.justPlaced = null;
+  const el = document.getElementById('card-' + id);
+  if (!el) return;
+  const box = el.closest('.scroll');
+  if (box) {
+    const top = el.offsetTop - box.offsetTop;
+    if (top < box.scrollTop || top + el.offsetHeight > box.scrollTop + box.clientHeight) box.scrollTop = Math.max(0, top - 8);
+  }
+}
+function toggleSelect(id) {
+  app.selected = app.selected === id ? null : id;
+  app.focusId = 'card-' + id;
+  render();
+  if (app.selected) {
+    const n = trays(app.current).length;
+    announce(`Picked ${cardMap(app.current)[id].label}. Click a part of the app, or press 1 to ${n}.`);
+  }
+}
+function clearSelection() {
+  if (!app.selected) return;
+  const id = app.selected;
+  app.selected = null;
+  app.focusId = 'card-' + id;
+  render();
+}
+function placeSelected(to, how) {
+  const id = app.selected;
+  if (!id) return;
+  app.selected = null;
+  moveCard(id, to === 'deck' ? null : to, how || 'keys');
+}
+
+async function finishSorting(force) {
+  const s = app.current;
+  const left = s.order.filter((id) => !s.placements[id]).length;
+  if (left && !force) return;
+  s.status = 'sorted';
+  s.sortedAt = now();
+  s.unsortedLeft = left;
+  app.selected = null;
+  persistCurrent();
+  go(s.options && s.options.askQuestions === false ? 'thanks' : 'questions');
+  await saveWithState(s);
+}
+async function finishQuestions() {
+  const s = app.current;
+  const c = document.getElementById('q-comment');
+  if (c) s.comment = c.value.trim();
+  s.status = 'finished';
+  s.finishedAt = now();
+  persistCurrent();
+  go('thanks');
+  await saveWithState(s);
+}
+async function closeSession() {
+  const s = app.current;
+  const n = document.getElementById('notes');
+  if (n) s.notes = n.value.trim();
+  s.status = 'finished';
+  if (!s.finishedAt) s.finishedAt = now();
+  const saving = saveSession(s); // writes to this browser at once, then uploads
+  ls.del(LS.current);
+  app.current = null;
+  app.resumable = null;
+  app.selected = null;
+  go('start');
+  toast(`Saved ${s.code}`);
+  await saving;
+}
+async function saveWithState(s) {
+  app.saveState = 'saving';
+  updateSaveNote();
+  const ok = await saveSession(s);
+  app.saveState = ok ? 'saved' : (store.inViewer ? 'queued' : 'local');
+  updateSaveNote();
+}
+function discardSession() {
+  const s = app.current;
+  const wasSaved = !!(s && s.sortedAt);
+  ls.del(LS.current);
+  app.current = null;
+  app.resumable = null;
+  app.selected = null;
+  go('start');
+  if (wasSaved) {
+    deleteSession(s.id);
+    toast(`Deleted ${s.code}`);
+  } else toast('Session discarded');
+}
+
+/* =====================================================================
+   Drag and drop
+   Pointer events, so it works with a mouse, a trackpad, a pen and touch.
+   On touch, hold a card for a moment to pick it up; a quick swipe scrolls.
+   Clicking (or Enter) picks a card, then clicking a tray places it.
+   ===================================================================== */
+
+let drag = null;
+let swallowClick = false;
+
+function onCardPointerDown(e) {
+  if (drag || dialogOpen()) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  const el = e.currentTarget;
+  drag = {
+    id: el.dataset.card, el, pid: e.pointerId, type: e.pointerType,
+    x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY,
+    started: false, over: null, timer: 0, raf: 0, scrollEl: null, scrollV: 0, ghost: null, offX: 0, offY: 0,
+  };
+  if (e.pointerType === 'touch') drag.timer = setTimeout(() => { if (drag && !drag.started) startDrag(); }, 320);
+  window.addEventListener('pointermove', onDragMove, { passive: false });
+  window.addEventListener('pointerup', onDragEnd);
+  window.addEventListener('pointercancel', onDragCancel);
+  window.addEventListener('blur', onDragCancel);
+}
+function onDragMove(e) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  if (!drag.started) {
+    const dx = drag.x - drag.x0, dy = drag.y - drag.y0;
+    const d = Math.hypot(dx, dy);
+    if (drag.type === 'touch') {
+      if (d <= 10) return;
+      // Sideways means "move this card" (the trays are beside the deck); up or
+      // down means scroll, unless the card was held first (long press).
+      if (Math.abs(dx) > Math.abs(dy) * 1.2) startDrag();
+      else { teardownDrag(); return; }
+    } else {
+      if (d < 6) return;
+      startDrag();
+    }
+    if (!drag) return;
+  }
+  e.preventDefault();
+  moveGhost();
+  findTarget();
+  edgeScroll();
+}
+function startDrag() {
+  clearTimeout(drag.timer);
+  drag.started = true;
+  if (app.selected) { // drop the click selection first
+    app.selected = null;
+    render();
+    drag.el = document.getElementById('card-' + drag.id);
+    if (!drag.el) { teardownDrag(); return; }
+  }
+  const r = drag.el.getBoundingClientRect();
+  drag.offX = drag.x0 - r.left;
+  drag.offY = drag.y0 - r.top;
+  const ghost = drag.el.cloneNode(true);
+  ghost.removeAttribute('id');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.classList.add('ghost');
+  ghost.classList.remove('is-selected', 'just-placed');
+  ghost.style.width = r.width + 'px';
+  document.body.append(ghost);
+  drag.ghost = ghost;
+  drag.el.classList.add('is-origin');
+  document.documentElement.classList.add('is-dragging');
+  try { drag.el.setPointerCapture(drag.pid); } catch (e) { /* ignore */ }
+  if (drag.type === 'touch') {
+    document.addEventListener('touchmove', blockTouch, { passive: false });
+    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* ignore */ } }
+  }
+  moveGhost();
+  findTarget();
+}
+function blockTouch(e) { if (drag && drag.started) e.preventDefault(); }
+function moveGhost() {
+  if (drag.ghost) drag.ghost.style.transform = `translate3d(${drag.x - drag.offX}px, ${drag.y - drag.offY}px, 0) rotate(-2deg)`;
+}
+function findTarget() {
+  const under = document.elementFromPoint(drag.x, drag.y);
+  const t = under ? under.closest('[data-drop]') : null;
+  if (t !== drag.over) {
+    if (drag.over) drag.over.classList.remove('is-over');
+    if (t) t.classList.add('is-over');
+    drag.over = t;
+  }
+}
+function edgeScroll() {
+  const under = document.elementFromPoint(drag.x, drag.y);
+  const box = under ? under.closest('.scroll') : null;
+  drag.scrollEl = null;
+  drag.scrollV = 0;
+  const zone = 48;
+  if (box && box.scrollHeight > box.clientHeight) {
+    const r = box.getBoundingClientRect();
+    if (drag.y < r.top + zone) drag.scrollV = -Math.ceil((r.top + zone - drag.y) / 3);
+    else if (drag.y > r.bottom - zone) drag.scrollV = Math.ceil((drag.y - (r.bottom - zone)) / 3);
+    if (drag.scrollV) drag.scrollEl = box;
+  }
+  if (!drag.scrollEl && document.documentElement.scrollHeight > window.innerHeight) {
+    if (drag.y < zone) drag.scrollV = -Math.ceil((zone - drag.y) / 3);
+    else if (drag.y > window.innerHeight - zone) drag.scrollV = Math.ceil((drag.y - (window.innerHeight - zone)) / 3);
+    if (drag.scrollV) drag.scrollEl = 'window';
+  }
+  if (drag.scrollV && !drag.raf) drag.raf = requestAnimationFrame(scrollTick);
+}
+function scrollTick() {
+  if (!drag) return;
+  drag.raf = 0;
+  if (!drag.scrollEl || !drag.scrollV) return;
+  if (drag.scrollEl === 'window') window.scrollBy(0, drag.scrollV);
+  else drag.scrollEl.scrollTop += drag.scrollV;
+  findTarget();
+  drag.raf = requestAnimationFrame(scrollTick);
+}
+function onDragEnd(e) {
+  if (!drag || (e && e.pointerId !== drag.pid)) return;
+  const d = drag;
+  if (!d.started) { teardownDrag(); return; }
+  swallowClick = true;
+  const to = d.over ? d.over.dataset.drop : null;
+  teardownDrag();
+  if (to) moveCard(d.id, to === 'deck' ? null : to, 'drag');
+  else render();
+}
+function onDragCancel() {
+  if (!drag) return;
+  const started = drag.started;
+  teardownDrag();
+  if (started) render();
+}
+function teardownDrag() {
+  if (!drag) return;
+  clearTimeout(drag.timer);
+  if (drag.raf) cancelAnimationFrame(drag.raf);
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.over) drag.over.classList.remove('is-over');
+  if (drag.el) {
+    drag.el.classList.remove('is-origin');
+    try { drag.el.releasePointerCapture(drag.pid); } catch (e) { /* ignore */ }
+  }
+  document.documentElement.classList.remove('is-dragging');
+  document.removeEventListener('touchmove', blockTouch);
+  window.removeEventListener('pointermove', onDragMove);
+  window.removeEventListener('pointerup', onDragEnd);
+  window.removeEventListener('pointercancel', onDragCancel);
+  window.removeEventListener('blur', onDragCancel);
+  drag = null;
+}
+// After a drag, the browser may still fire a click on the card. Swallow that
+// one click; any new press or key means the next click is real.
+document.addEventListener('click', (e) => {
+  if (swallowClick) {
+    swallowClick = false;
+    e.stopPropagation();
+    e.preventDefault();
+  }
+}, true);
+document.addEventListener('pointerdown', () => { swallowClick = false; }, true);
+document.addEventListener('keydown', () => { swallowClick = false; }, true);
+
+function onSortKey(e) {
+  if (app.view !== 'sort' || dialogOpen() || drag) return;
+  if (e.key === 'Escape' && app.selected) { e.preventDefault(); clearSelection(); return; }
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (/^[0-9]$/.test(e.key)) {
+    const cardEl = e.target && e.target.closest ? e.target.closest('.card') : null;
+    const id = (cardEl && cardEl.dataset.card) || app.selected;
+    if (!id) return;
+    const list = trays(app.current);
+    const target = e.key === '0' ? 'deck' : (list[Number(e.key) - 1] || {}).id;
+    if (!target) return;
+    e.preventDefault();
+    app.selected = id;
+    placeSelected(target, 'keys');
+  }
+}
+
+/* =====================================================================
+   Views: facilitator start
+   ===================================================================== */
+
+function eyebrow(...parts) { return h('p', { class: 'eyebrow' }, parts.map((p) => h('span', null, p))); }
+
+function storageNote() {
+  const pending = store.inViewer ? outbox().length : 0;
+  const notes = [];
+  if (store.mode === 'connecting') {
+    notes.push(h('div', { class: 'note' }, icon('cloud'), h('div', null, 'Connecting to the results store…')));
+  } else if (store.mode === 'db') {
+    if (store.slow) notes.push(h('div', { class: 'note' }, icon('alert'), h('div', null, 'Can’t reach the results store yet. Sessions are kept on this laptop and upload when it’s back.')));
+    else notes.push(h('div', { class: 'note' }, icon('cloud'), h('div', null, 'Results are saved in this artifact, so you can open them from any computer where you’re signed in.')));
+  } else if (store.inViewer) {
+    notes.push(h('div', { class: 'note' }, icon('laptop'), h('div', null, 'The results store isn’t available, so results are saved in this browser only. Download a backup from Results after each session.')));
+  } else {
+    notes.push(h('div', { class: 'note' }, icon('laptop'), h('div', null, 'Offline copy. Results are saved in this browser only. To add them to the online results, use Download backup on the Results page, then Import backup in the online version.')));
+  }
+  if (pending && store.mode === 'db') {
+    notes.push(h('div', { class: 'note strong' }, icon('alert'), h('div', null,
+      `${pending} ${plural(pending, 'session isn’t', 'sessions aren’t')} uploaded yet. ${plural(pending, 'It’s', 'They’re')} safe on this laptop and will upload automatically.`,
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { flushOutbox(); toast('Trying again'); } }, 'Try again now')))));
+  }
+  // The pending note already says the store can't be reached; only add specific problems.
+  if (store.problem && !(pending && store.mode === 'db' && store.problem === UNREACHABLE)) {
+    notes.push(h('div', { class: 'note' }, icon('alert'), h('div', null, store.problem)));
+  }
+  return notes;
+}
+
+function viewStart() {
+  const cfg = getConfig();
+  const done = doneSessions();
+  const real = done.filter((s) => !s.practice);
+  const practice = done.filter((s) => s.practice);
+  const waiting = store.mode === 'db' && !store.configReady;
+  const r = app.resumable;
+  const code = app.startCode != null ? app.startCode : nextCode(app.startPractice);
+  const codeInUse = (v) => !!v.trim() && allSessions().some((s) => String(s.code || '').trim().toUpperCase() === v.trim().toUpperCase());
+  const codeHint = codeInUse(code) ? `${code.trim()} is already used. You can still start, but the results will show it twice.` : 'Use a code, not a name.';
+
+  const resume = r ? (() => {
+    const sorted = r.order.filter((id) => r.placements[id]).length;
+    const stage = r.status === 'sorting' || r.status === 'intro'
+      ? `${sorted} of ${r.order.length} cards sorted`
+      : 'sorting done, questions or notes not finished';
+    return h('div', { class: 'note strong' }, icon('info'), h('div', null,
+      `${r.code}’s session wasn’t closed (${stage}).`,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: resumeSession }, 'Resume'),
+        h('button', { class: 'btn btn-quiet btn-sm', style: { color: 'inherit' }, type: 'button', onclick: () => confirmDialog(
+          r.sortedAt ? `Close ${r.code}’s session?` : `Throw away ${r.code}’s sort?`,
+          r.sortedAt ? 'Their sort is already saved. Only unsaved questions or notes are lost.' : 'Nothing from this sort has been saved yet.',
+          r.sortedAt ? 'Close it' : 'Throw it away',
+          () => { ls.del(LS.current); app.resumable = null; render(); }) }, r.sortedAt ? 'Close it' : 'Throw it away'))));
+  })() : null;
+
+  const codeField = h('input', {
+    class: 'input', id: 'code', value: code, autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'code-hint',
+    oninput: (e) => {
+      app.startCode = e.target.value;
+      const hint = document.getElementById('code-hint');
+      hint.textContent = codeInUse(e.target.value) ? `${e.target.value.trim()} is already used. You can still start, but the results will show it twice.` : 'Use a code, not a name.';
+    },
+    onkeydown: (e) => { if (e.key === 'Enter') startSession(); },
+  });
+
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' },
+      eyebrow('Card sort', 'Facilitator'),
+      h('h1', { class: 'title' }, cfg.title),
+      h('p', { class: 'lede' }, `A closed card sort for the app’s navigation. Each participant puts ${cfg.cards.length} cards into ${cfg.categories.length} parts of the app${cfg.unsure.enabled ? ', or Not sure' : ''}.`)),
+    storageNote(),
+    resume,
+    h('section', { class: 'panel', 'aria-labelledby': 'start-title' },
+      h('h2', { class: 'section-title', id: 'start-title' }, 'Start a session'),
+      h('div', { class: 'field' },
+        h('label', { class: 'label', for: 'code' }, 'Participant code'),
+        codeField,
+        h('p', { class: 'hint', id: 'code-hint' }, codeHint)),
+      h('label', { class: 'check' },
+        h('input', { type: 'checkbox', id: 'practice', checked: app.startPractice, onchange: (e) => { app.startPractice = e.target.checked; if (app.startCode == null) render(); } }),
+        'Practice run (left out of the results)'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-primary', type: 'button', id: 'start-btn', disabled: waiting, onclick: startSession }, waiting ? 'Loading the cards…' : 'Start session', waiting ? null : icon('arrow')))),
+    h('section', { class: 'section' },
+      h('div', { class: 'row' },
+        h('a', { class: 'btn btn-secondary', href: '#results' }, `Results (${real.length})`),
+        h('a', { class: 'btn btn-secondary', href: '#setup' }, 'Cards and categories')),
+      done.length ? h('p', { class: 'muted small' },
+        `Saved so far: ${real.length} ${plural(real.length, 'participant', 'participants')}`,
+        practice.length ? ` and ${practice.length} ${plural(practice.length, 'practice run', 'practice runs')}` : '',
+        `. The last one was ${done[done.length - 1].code}, ${fmtDate(done[done.length - 1].sortedAt)}.`) : null),
+    h('section', { class: 'section' },
+      h('h2', { class: 'section-title' }, 'How to run a session'),
+      h('ol', { class: 'steps' },
+        h('li', null, 'Use a laptop with a mouse if you can. Do one practice run before the first participant.'),
+        h('li', null, 'Type the participant code and press Start session. Then hand over the laptop.'),
+        h('li', null, 'Read the first screen together. Ask them to think out loud while they sort.'),
+        h('li', null, 'Don’t say where cards go. If they ask, reply “Where would you look for it?”'),
+        h('li', null, 'After Done, they answer two short questions. Then write your notes and save.'))),
+  ));
+}
+function resumeSession() {
+  const r = app.resumable;
+  if (!r) return;
+  app.current = r;
+  app.resumable = null;
+  app.selected = null;
+  app.saveState = r.sortedAt ? 'saved' : '';
+  if (!r.startedAt) go('intro');
+  else if (r.status === 'sorting') go('sort');
+  else if (r.status === 'sorted') go('questions');
+  else go('thanks');
+}
+
+/* =====================================================================
+   Views: participant
+   ===================================================================== */
+
+function fullscreenButton() {
+  if (!document.fullscreenEnabled || !document.documentElement.requestFullscreen) return null;
+  const on = !!document.fullscreenElement;
+  return h('button', {
+    class: 'btn btn-quiet btn-sm', type: 'button',
+    onclick: async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else await document.documentElement.requestFullscreen();
+      } catch (e) { toast('Full screen isn’t available here'); }
+      render();
+    },
+  }, icon('expand'), on ? 'Exit full screen' : 'Full screen');
+}
+
+function taskBullets(s) {
+  const n = s.order.length;
+  return h('ul', { class: 'bullets' },
+    h('li', null, `You’ll get ${n} cards. Each card is something you can find or do in the app.`),
+    h('li', null, 'Drag each card to the part of the app where you would look for it. You can also click a card, then click where it goes.'),
+    h('li', null, 'There are no right or wrong answers. We’re testing the app, not you.'),
+    s.unsure ? h('li', null, `If you can’t decide, put the card in ${s.unsure.name}.`) : null,
+    h('li', null, 'You can move cards again until you press Done. Please think out loud while you sort.'));
+}
+
+function viewIntro() {
+  const s = app.current;
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' },
+      eyebrow('Card sort', 'Instant Democracy'),
+      h('h1', { class: 'title' }, 'Where would you look for it?'),
+      h('p', { class: 'lede' }, 'This takes about 10 minutes. Thank you for helping us.')),
+    h('section', { class: 'panel', 'aria-labelledby': 'about-title' },
+      h('h2', { class: 'section-title', id: 'about-title' }, 'The app'),
+      h('p', { style: { fontSize: '17px' } }, 'Instant Democracy is an app for everyone in Coimbra.'),
+      h('ol', { class: 'steps' }, APP_STEPS.map((t) => h('li', null, t)))),
+    h('section', { class: 'section', 'aria-labelledby': 'task-title' },
+      h('h2', { class: 'section-title', id: 'task-title' }, 'What to do'),
+      taskBullets(s),
+      h('p', { class: 'muted', style: { marginTop: '6px' } }, 'Where cards can go:'),
+      h('div', { class: 'parts' }, trays(s).map((t) => h('span', { class: 'part' + (t.unsure ? ' unsure' : '') }, t.name)))),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn-primary', type: 'button', id: 'begin-btn', onclick: beginSorting }, 'Start sorting', icon('arrow')),
+      fullscreenButton(),
+      h('button', { class: 'btn btn-quiet btn-sm', type: 'button', style: { marginLeft: 'auto' }, onclick: () => confirmDialog('Go back to the start?', `Nothing has been saved for ${s.code} yet.`, 'Go back', discardSession) }, 'Facilitator: go back')),
+  ));
+}
+
+function cardButton(card, where, trayName) {
+  const selected = app.selected === card.id;
+  const b = h('button', {
+    type: 'button',
+    id: 'card-' + card.id,
+    class: 'card' + (selected ? ' is-selected' : '') + (app.justPlaced === card.id ? ' just-placed' : ''),
+    'data-card': card.id,
+    'aria-pressed': selected ? 'true' : 'false',
+    'aria-label': card.label + (where === 'deck' ? ', not sorted yet' : ', in ' + trayName),
+  }, h('span', { class: 'grip', 'aria-hidden': 'true' }, icon('grip')), h('span', { class: 'card-text' }, card.label));
+  b.addEventListener('pointerdown', onCardPointerDown);
+  b.addEventListener('click', (e) => { e.stopPropagation(); toggleSelect(card.id); });
+  b.addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
+  return b;
+}
+
+function viewSort() {
+  const s = app.current;
+  const cards = cardMap(s);
+  const list = trays(s);
+  const unsorted = s.order.filter((id) => !s.placements[id]);
+  const total = s.order.length;
+  const sortedCount = total - unsorted.length;
+  const B = list.length;
+  const cols = B <= 2 ? B : B <= 4 ? 2 : B <= 6 ? 3 : 4;
+  const rows = Math.ceil(B / cols);
+  const showDesc = !(s.options && s.options.showDescriptions === false);
+  const picked = app.selected ? cards[app.selected] : null;
+  const pickedPlaced = picked && s.placements[picked.id];
+
+  const top = h('header', { class: 'sort-top' },
+    picked
+      ? h('p', { class: 'pick-hint' },
+          h('span', null, 'Now choose where ', h('strong', null, '“' + picked.label + '”'), ' goes.'),
+          h('button', { class: 'link-btn', type: 'button', onclick: clearSelection }, 'Cancel'))
+      : h('h1', { class: 'sort-q' }, 'Where would you look for it?'),
+    h('div', { class: 'progress' },
+      h('p', { class: 'progress-text' }, h('strong', null, String(sortedCount)), ` of ${total} sorted`),
+      h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Cards sorted', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(sortedCount) },
+        h('span', { style: { width: (total ? (sortedCount / total) * 100 : 0) + '%' } }))),
+    h('div', { class: 'top-actions' },
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: showInstructions }, 'Instructions'),
+      h('button', { class: 'btn btn-primary btn-sm', type: 'button', id: 'done-btn', disabled: unsorted.length > 0, onclick: () => finishSorting(false), title: unsorted.length ? 'Sort every card first' : null }, 'Done'),
+      h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Facilitator options', onclick: showFacilitatorMenu }, icon('more'))));
+
+  const deck = h('section', {
+    class: 'deck' + (pickedPlaced ? ' can-return' : ''), 'data-drop': 'deck', 'aria-label': 'Cards to sort',
+    onclick: () => { if (app.selected && s.placements[app.selected]) placeSelected('deck', 'click'); },
+  },
+    h('header', { class: 'deck-head' },
+      h('h2', null, 'Cards'),
+      pickedPlaced ? h('button', { class: 'btn-move', type: 'button', onclick: (e) => { e.stopPropagation(); placeSelected('deck', 'click'); } }, 'Put back', h('kbd', null, '0')) : h('span', { class: 'pill' }, `${unsorted.length} left`)),
+    h('div', { class: 'deck-list scroll', 'data-scroll': 'deck' },
+      unsorted.length
+        ? unsorted.map((id) => cardButton(cards[id], 'deck'))
+        : h('div', { class: 'deck-empty' },
+            h('p', null, 'All cards are sorted. Look over your groups, then press Done.'),
+            h('button', { class: 'btn btn-primary btn-sm', type: 'button', style: { marginTop: '14px' }, onclick: (e) => { e.stopPropagation(); finishSorting(false); } }, 'Done'))));
+
+  const board = h('div', { class: 'board', style: { '--cols': String(cols), '--rows': String(rows) } },
+    list.map((t, i) => {
+      const ids = s.order.filter((id) => s.placements[id] === t.id)
+        .sort((a, b) => (s.placedAt[b] || 0) - (s.placedAt[a] || 0)); // newest on top, always in view
+      return h('section', {
+        class: 'tray' + (t.unsure ? ' tray-unsure' : ''), 'data-drop': t.id, 'aria-label': `${t.name}, ${ids.length} ${plural(ids.length, 'card', 'cards')}`,
+        onclick: () => { if (app.selected) placeSelected(t.id, 'click'); },
+      },
+        h('header', { class: 'tray-head' },
+          h('div', { class: 'tray-title' }, h('h3', null, t.name), showDesc && t.description ? h('p', null, t.description) : null),
+          picked && s.placements[picked.id] !== t.id
+            ? h('button', { class: 'btn-move', type: 'button', onclick: (e) => { e.stopPropagation(); placeSelected(t.id, 'click'); } }, 'Move here', i < 9 ? h('kbd', null, String(i + 1)) : null)
+            : h('span', { class: 'count', 'aria-hidden': 'true' }, String(ids.length))),
+        h('div', { class: 'tray-body scroll', 'data-scroll': 'tray-' + t.id },
+          ids.length ? ids.map((id) => cardButton(cards[id], t.id, t.name)) : h('p', { class: 'tray-empty' }, 'Drop cards here')));
+    }));
+
+  return h('div', { class: 'sort' }, top, h('div', { class: 'sort-main' }, deck, board));
+}
+
+function showInstructions() {
+  const s = app.current;
+  openDialog('Instructions', h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+    h('p', null, 'Instant Democracy is an app for everyone in Coimbra.'),
+    h('ol', { class: 'steps' }, APP_STEPS.map((t) => h('li', { style: { fontSize: '16px' } }, t))),
+    taskBullets(s)), [{ label: 'Back to sorting', primary: true }]);
+}
+function showFacilitatorMenu() {
+  const s = app.current;
+  const left = s.order.filter((id) => !s.placements[id]).length;
+  openDialog('Facilitator', h('div', { class: 'menu' },
+    h('p', null, `Session ${s.code}${s.practice ? ', practice run' : ''}. Started ${fmtDate(s.startedAt)}.`),
+    h('button', {
+      class: 'btn btn-secondary btn-sm', type: 'button',
+      onclick: () => {
+        document.getElementById('dialog').close();
+        if (!left) { finishSorting(false); return; }
+        confirmDialog('Finish now?', `${left} ${plural(left, 'card isn’t', 'cards aren’t')} sorted. ${plural(left, 'It', 'They')} will be saved as not sorted.`, 'Finish now', () => finishSorting(true), 'Keep sorting');
+      },
+    }, 'Finish now'),
+    h('button', {
+      class: 'btn btn-secondary btn-sm', type: 'button',
+      onclick: () => {
+        document.getElementById('dialog').close();
+        confirmDialog('Stop and throw away this session?', s.sortedAt ? 'Their saved sort is deleted too.' : 'Nothing from this session is saved.', 'Throw it away', discardSession, 'Keep sorting');
+      },
+    }, 'Stop and throw away')), [{ label: 'Back to sorting', primary: true }]);
+}
+
+function viewQuestions() {
+  const s = app.current;
+  const cards = cardMap(s);
+  const chosen = new Set(s.hardest || []);
+  const full = chosen.size >= MAX_HARD;
+  const toggle = (id) => {
+    const set = new Set(s.hardest || []);
+    if (set.has(id)) set.delete(id);
+    else if (set.size < MAX_HARD) set.add(id);
+    s.hardest = [...set];
+    persistCurrent();
+    app.focusId = 'hard-' + id;
+    render();
+  };
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' },
+      eyebrow('Card sort', 'Almost done'),
+      h('h1', { class: 'title' }, 'Two quick questions')),
+    h('section', { class: 'section', 'aria-labelledby': 'q1' },
+      h('div', null,
+        h('h2', { class: 'section-title', id: 'q1' }, 'Which cards were hardest to place?'),
+        h('p', { class: 'section-sub' }, full ? `That’s ${MAX_HARD}. Tap one again to remove it.` : `Pick up to ${MAX_HARD}, or none.`)),
+      // Grouped the way they sorted them, so a card is easy to find again.
+      [...trays(s), { id: null, name: 'Not sorted' }].map((t) => {
+        const ids = s.order.filter((id) => (s.placements[id] || null) === t.id);
+        if (!ids.length) return null;
+        return h('div', { class: 'chip-group', role: 'group', 'aria-label': t.name },
+          h('p', { class: 'chip-group-name' }, t.name),
+          h('div', { class: 'chips' }, ids.map((id) => {
+            const on = chosen.has(id);
+            return h('button', { type: 'button', id: 'hard-' + id, class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', disabled: !on && full, onclick: () => toggle(id) },
+              on ? icon('check') : null, cards[id].label);
+          })));
+      })),
+    h('section', { class: 'section' },
+      h('label', { class: 'section-title', for: 'q-comment' }, 'Anything else you want to tell us?'),
+      h('textarea', { class: 'textarea', id: 'q-comment', value: s.comment || '', placeholder: 'Optional', oninput: (e) => { s.comment = e.target.value; persistCurrent(); } })),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: finishQuestions }, 'Finish'),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('sort') }, 'Back to the cards')),
+  ));
+}
+
+function updateSaveNote() {
+  const el = document.getElementById('save-note');
+  if (!el) return;
+  el.textContent = saveText();
+}
+function saveText() {
+  switch (app.saveState) {
+    case 'saving': return 'Saving…';
+    case 'saved': return store.mode === 'db' ? 'Their sort is saved to the results.' : 'Their sort is saved in this browser.';
+    case 'queued': return 'Saved on this laptop. It will upload to the results when the connection is back.';
+    case 'local': return 'Their sort is saved in this browser.';
+    default: return '';
+  }
+}
+
+function miniBoard(s, highlightHard) {
+  const cards = cardMap(s);
+  const hard = new Set(highlightHard ? s.hardest || [] : []);
+  const list = trays(s);
+  const unsorted = s.order.filter((id) => !s.placements[id]);
+  const cols = list.map((t) => {
+    const ids = s.order.filter((id) => s.placements[id] === t.id);
+    return h('div', { class: 'mini-tray' + (t.unsure ? ' unsure' : '') },
+      h('h3', null, h('span', null, t.name), h('span', { class: 'muted' }, String(ids.length))),
+      ids.length
+        ? h('ul', null, ids.map((id) => h('li', { class: hard.has(id) ? 'hard' : null }, cards[id] ? cards[id].label : id, hard.has(id) ? ' (hard)' : '')))
+        : h('p', { class: 'none' }, 'Nothing'));
+  });
+  if (unsorted.length) {
+    cols.push(h('div', { class: 'mini-tray unsure' },
+      h('h3', null, h('span', null, 'Not sorted'), h('span', { class: 'muted' }, String(unsorted.length))),
+      h('ul', null, unsorted.map((id) => h('li', null, cards[id] ? cards[id].label : id)))));
+  }
+  return h('div', { class: 'mini-board' }, cols);
+}
+
+function viewThanks() {
+  const s = app.current;
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' },
+      h('h1', { class: 'title' }, 'Thank you!'),
+      h('p', { class: 'lede' }, 'That’s everything. Please hand the laptop back.')),
+    h('p', { class: 'divider' }, 'For the facilitator'),
+    h('section', { class: 'section' },
+      h('div', { class: 'section-head' },
+        h('h2', { class: 'section-title' }, `${s.code}’s sort`),
+        h('p', { class: 'muted small', id: 'save-note', role: 'status' }, saveText())),
+      h('p', { class: 'section-sub' }, `Sorted in ${minutes((s.sortedAt || now()) - (s.startedAt || now()))}. Cards with a dark outline were picked as hard. Ask about any surprises before you close.`),
+      miniBoard(s, true),
+      s.comment ? h('p', { class: 's-text' }, h('b', null, 'Their comment: '), s.comment) : null),
+    h('section', { class: 'section' },
+      h('label', { class: 'section-title', for: 'notes' }, 'Your notes'),
+      h('textarea', { class: 'textarea', id: 'notes', value: s.notes || '', placeholder: 'Quotes, hesitations, cards they moved around, anything you noticed', oninput: (e) => { s.notes = e.target.value; persistCurrent(); } })),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: closeSession }, 'Save and finish'),
+      document.fullscreenElement ? fullscreenButton() : null),
+  ));
+}
+
+/* =====================================================================
+   Analysis
+   ===================================================================== */
+
+function analyze(sessions, cfg) {
+  const cols = cfg.categories.map((c) => ({ id: c.id, name: c.name }));
+  const seen = new Set(cols.map((c) => c.id));
+  for (const s of sessions) {
+    for (const c of s.categories || []) {
+      if (!seen.has(c.id)) { seen.add(c.id); cols.push({ id: c.id, name: c.name, old: true }); }
+    }
+  }
+  const anyUnsure = cfg.unsure.enabled || sessions.some((s) => s.unsure);
+  if (anyUnsure) cols.push({ id: UNSURE, name: cfg.unsure.name || 'Not sure', unsure: true });
+
+  const cards = new Map();
+  cfg.cards.forEach((c, i) => cards.set(c.id, { id: c.id, label: c.label, expected: c.expected || '', index: i }));
+  for (const s of sessions) {
+    for (const c of s.cards || []) {
+      if (!cards.has(c.id)) cards.set(c.id, { id: c.id, label: c.label, expected: c.expected || '', index: 1000 + cards.size, old: true });
+    }
+  }
+  const rows = [...cards.values()].map((card) => {
+    const counts = {};
+    for (const c of cols) counts[c.id] = 0;
+    let n = 0, unsorted = 0, hard = 0, again = 0;
+    for (const s of sessions) {
+      if (!(s.cards || []).some((c) => c.id === card.id)) continue;
+      n++;
+      const p = s.placements ? s.placements[card.id] : null;
+      if (!p) unsorted++;
+      else counts[p] = (counts[p] || 0) + 1;
+      if ((s.hardest || []).includes(card.id)) hard++;
+      if (((s.moves || {})[card.id] || 0) > 1) again++;
+    }
+    let top = null, topCount = 0, tie = false;
+    for (const c of cols) {
+      const v = counts[c.id] || 0;
+      if (v > topCount) { top = c.id; topCount = v; tie = false; } else if (v === topCount && v > 0) tie = true;
+    }
+    const agreement = n ? topCount / n : 0;
+    const level = !n || !topCount ? 'none' : tie ? 'split' : agreement >= 0.7 ? 'clear' : agreement >= 0.5 ? 'mostly' : 'split';
+    const ranked = cols.map((c) => ({ id: c.id, name: c.name, v: counts[c.id] || 0 })).filter((x) => x.v).sort((a, b) => b.v - a.v);
+    return { ...card, counts, n, unsorted, hard, again, top, topCount, tie, agreement, level, ranked, home: level === 'clear' || level === 'mostly' ? top : null };
+  });
+  return { cols, rows };
+}
+const LEVEL_TEXT = { clear: 'Clear', mostly: 'Mostly', split: 'Split', none: 'No data' };
+function colName(A, id) { const c = A.cols.find((x) => x.id === id); return c ? c.name : id; }
+/** "90% Profile", or every tied part: "50% Notifications, 50% Profile". */
+function topText(A, r) {
+  if (!r.top) return '';
+  if (r.tie) return r.ranked.filter((x) => x.v === r.topCount).map((x) => `${pct(x.v / r.n)} ${x.name}`).join(', ');
+  return `${pct(r.agreement)} ${colName(A, r.top)}`;
+}
+
+/* Example data: made up on the spot, never saved, so the Results page can be
+   seen before the first real session. */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function exampleSessions(cfg) {
+  const r = seeded(20261130);
+  const catIds = cfg.categories.map((c) => c.id);
+  const targets = cfg.unsure.enabled ? [...catIds, UNSURE] : catIds;
+  const strengths = [0.95, 0.82, 0.66, 0.5];
+  const profiles = cfg.cards.map((c, i) => {
+    const exp = targets.includes(c.expected) ? c.expected : catIds[i % catIds.length];
+    let rival = targets[(i * 3 + 1) % targets.length];
+    if (rival === exp) rival = targets[(i * 3 + 2) % targets.length];
+    return { id: c.id, exp, rival, strength: strengths[(i * 7 + 3) % strengths.length] };
+  });
+  const base = now() - 2 * 864e5;
+  const session = (k) => {
+    const placements = {}, moves = {}, placedAt = {};
+    for (const p of profiles) {
+      const x = r();
+      placements[p.id] = x < p.strength ? p.exp : x < p.strength + (1 - p.strength) * 0.7 ? p.rival : targets[Math.floor(r() * targets.length)];
+      moves[p.id] = r() < 0.12 ? 2 : 1;
+    }
+    const hardest = profiles.filter((p) => p.strength < 0.7 && r() < 0.35).map((p) => p.id).slice(0, MAX_HARD);
+    const started = base + k * 3.1e6;
+    const mins = 6 + Math.floor(r() * 8);
+    return {
+      id: 'example-' + (k + 1), code: 'P' + (k + 1), example: true, practice: false, excluded: false, status: 'finished',
+      createdAt: started, startedAt: started, sortedAt: started + mins * 6e4, finishedAt: started + (mins + 2) * 6e4,
+      cards: cfg.cards.map((c) => ({ id: c.id, label: c.label, expected: c.expected })),
+      categories: cfg.categories.map((c) => ({ id: c.id, name: c.name })),
+      unsure: cfg.unsure.enabled ? { name: cfg.unsure.name } : null,
+      order: cfg.cards.map((c) => c.id), placements, placedAt, moves, history: [], hardest, comment: '', notes: '',
+    };
+  };
+  return Array.from({ length: 10 }, (_, k) => session(k));
+}
+
+/* =====================================================================
+   Views: results
+   ===================================================================== */
+
+function viewResults() {
+  const cfg = getConfig();
+  const R = app.results;
+  const all = R.example ? exampleSessions(cfg) : doneSessions();
+  const practiceCount = all.filter((s) => s.practice).length;
+  const excludedCount = all.filter((s) => s.excluded).length;
+  const included = all.filter((s) => (R.includePractice || !s.practice) && !s.excluded);
+  const A = analyze(included, cfg);
+  const loading = store.mode === 'connecting' || (store.mode === 'db' && !store.sessionsReady);
+
+  const header = h('header', { class: 'head' },
+    h('a', { class: 'back', href: '#start' }, icon('back'), 'Start'),
+    eyebrow('Card sort', 'Results'),
+    h('h1', { class: 'title' }, 'Results'),
+    R.example ? h('div', { class: 'note strong' }, icon('info'), h('div', null,
+      'Example data, made up to show what this page looks like. It isn’t from real participants and isn’t saved.',
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { R.example = false; render(); } }, 'Hide the example')))) : null);
+
+  if (!R.example && !all.length) {
+    return h('div', { class: 'wrap' }, h('main', { class: 'page wide' }, header, storageNote(),
+      h('section', { class: 'panel empty' },
+        h('h2', { class: 'section-title' }, loading ? 'Loading the results…' : 'No sessions yet'),
+        h('p', null, loading ? 'This can take a few seconds.' : 'Results appear here after the first participant presses Done. You can preview the page with made-up data first.'),
+        loading ? null : h('div', { class: 'row', style: { justifyContent: 'center' } },
+          h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { R.example = true; render(); } }, 'Preview with example data'),
+          h('a', { class: 'btn btn-quiet', href: '#start' }, 'Back to the start'))),
+      importSection()));
+  }
+
+  const times = included.map((s) => (s.sortedAt || 0) - (s.startedAt || 0)).filter((x) => x > 0);
+  const unsureAvg = included.length ? included.reduce((sum, s) => sum + Object.values(s.placements || {}).filter((p) => p === UNSURE).length, 0) / included.length : 0;
+  const clearCount = A.rows.filter((r) => r.level === 'clear').length;
+
+  const stats = h('div', { class: 'stats' },
+    h('div', { class: 'stat' }, h('b', null, String(included.length)), h('span', null, plural(included.length, 'participant', 'participants') + (R.includePractice && practiceCount ? ' (practice included)' : ''))),
+    h('div', { class: 'stat' }, h('b', null, times.length ? minutes(median(times)) : '–'), h('span', null, 'median time to sort')),
+    h('div', { class: 'stat' }, h('b', null, `${clearCount} of ${A.rows.length}`), h('span', null, 'cards with clear agreement (70% or more)')),
+    h('div', { class: 'stat' }, h('b', null, unsureAvg.toFixed(1)), h('span', null, `cards in ${cfg.unsure.name || 'Not sure'} per person`)));
+
+  const filters = h('div', { class: 'row' },
+    practiceCount ? h('label', { class: 'check' },
+      h('input', { type: 'checkbox', id: 'inc-practice', checked: R.includePractice, onchange: (e) => { R.includePractice = e.target.checked; render(); } }),
+      `Include ${practiceCount} ${plural(practiceCount, 'practice run', 'practice runs')}`) : null,
+    excludedCount ? h('span', { class: 'muted small' }, `${excludedCount} ${plural(excludedCount, 'session is', 'sessions are')} left out (see Sessions below).`) : null);
+
+  return h('div', { class: 'wrap' }, h('main', { class: 'page wide' },
+    header,
+    R.example ? null : storageNote(),
+    stats,
+    filters,
+    included.length ? [
+      navSection(A, cfg),
+      guessSection(A),
+      matrixSection(A, cfg),
+      hardSection(A, cfg),
+    ] : h('div', { class: 'note' }, icon('info'), h('div', null, 'Every session is left out right now, so there’s nothing to show. Include practice runs or sessions below.')),
+    sessionsSection(all, cfg),
+    R.example ? null : exportSection(all, A, cfg),
+  ));
+}
+
+function navSection(A, cfg) {
+  const groups = A.cols.map((c) => ({ col: c, rows: A.rows.filter((r) => r.home === c.id).sort((a, b) => b.agreement - a.agreement) }))
+    .filter((g) => !(g.col.old || g.col.unsure) || g.rows.length);
+  const split = A.rows.filter((r) => !r.home && r.n).sort((a, b) => b.agreement - a.agreement);
+  return h('section', { class: 'section' },
+    h('div', null,
+      h('h2', { class: 'section-title' }, 'The navigation people expect'),
+      h('p', { class: 'section-sub' }, 'Each card is listed under the part of the app where at least half of the participants put it. The percentage is how many put it there.')),
+    h('div', { class: 'nav-grid' }, groups.map((g) => h('div', { class: 'nav-col' + (g.col.unsure ? ' unsure' : '') },
+      h('h3', null, g.col.name, h('span', null, `${g.rows.length} ${plural(g.rows.length, 'card', 'cards')}`)),
+      g.rows.length
+        ? h('ul', null, g.rows.map((r) => h('li', { class: 'nav-item' }, h('span', null, r.label), h('span', { class: 'pct' }, pct(r.agreement)))))
+        : h('p', { class: 'none' }, 'No cards')))),
+    split.length ? h('div', { class: 'section' },
+      h('h3', { class: 'section-title', style: { fontSize: '19px' } }, `No clear place (${split.length})`),
+      h('p', { class: 'section-sub' }, 'Less than half agreed. These need a closer look, a better name, or a link from more than one place.'),
+      h('ul', { class: 'split-list' }, split.map((r) => h('li', { class: 'nav-item' },
+        h('span', null, r.label, h('span', { class: 'why' }, r.ranked.slice(0, 3).map((x) => `${x.name} ${pct(x.v / r.n)}`).join(', ')))))))
+      : null);
+}
+
+function guessSection(A) {
+  const withGuess = A.rows.filter((r) => r.expected && r.n);
+  if (!withGuess.length) return null;
+  const match = withGuess.filter((r) => r.home && r.home === r.expected);
+  const differ = withGuess.filter((r) => r.home && r.home !== r.expected);
+  const unclear = withGuess.filter((r) => !r.home);
+  const item = (r, text) => h('li', { class: 'diff' }, h('b', null, r.label), h('span', null, text));
+  return h('section', { class: 'section' },
+    h('div', null,
+      h('h2', { class: 'section-title' }, 'Compared with our guess'),
+      h('p', { class: 'section-sub' }, `Most participants put ${match.length} of ${withGuess.length} cards where the team guessed. The guesses are set on the Cards and categories page.`)),
+    differ.length ? h('ul', { class: 'diff-list' }, differ.map((r) => item(r,
+      `We guessed ${colName(A, r.expected)}. Most chose ${colName(A, r.home)} (${pct(r.agreement)}); ${pct((r.counts[r.expected] || 0) / r.n)} chose ${colName(A, r.expected)}.`))) : null,
+    unclear.length ? h('ul', { class: 'diff-list' }, unclear.map((r) => item(r,
+      `We guessed ${colName(A, r.expected)}. No clear choice: ${r.ranked.slice(0, 3).map((x) => `${x.name} ${pct(x.v / r.n)}`).join(', ')}.`))) : null,
+    !differ.length && !unclear.length ? h('p', { class: 'muted' }, 'No differences.') : null);
+}
+
+function matrixSection(A, cfg) {
+  const R = app.results;
+  const rows = A.rows.filter((r) => r.n).slice();
+  if (R.sort === 'agreement') rows.sort((a, b) => b.agreement - a.agreement || a.index - b.index);
+  else rows.sort((a, b) => a.index - b.index);
+  const anyUnsorted = rows.some((r) => r.unsorted);
+  const table = h('table', { class: 'matrix' },
+    h('thead', null, h('tr', null,
+      h('th', { scope: 'col' }, 'Card'),
+      A.cols.map((c) => h('th', { scope: 'col', class: 'num' }, c.name)),
+      anyUnsorted ? h('th', { scope: 'col', class: 'num' }, 'Not sorted') : null,
+      h('th', { scope: 'col' }, 'Agreement'))),
+    h('tbody', null, rows.map((r) => h('tr', null,
+      h('th', { scope: 'row' }, r.label, r.expected ? h('small', null, 'Our guess: ' + colName(A, r.expected)) : null),
+      A.cols.map((c) => {
+        const v = r.counts[c.id] || 0;
+        const p = r.n ? v / r.n : 0;
+        return h('td', {
+          class: 'cell' + (v ? '' : ' zero') + (r.top === c.id && !r.tie ? ' top' : '') + (r.expected === c.id ? ' guess' : ''),
+          style: { '--p': String(Math.round(p * 100)) },
+          title: `${c.name}: ${v} of ${r.n}`,
+        }, v ? [pct(p), h('small', null, String(v))] : h('span', { class: 'sr-only' }, '0'));
+      }),
+      anyUnsorted ? h('td', { class: 'num muted' }, r.unsorted ? String(r.unsorted) : '') : null,
+      h('td', null, h('span', { class: 'agree' }, h('span', { class: 'tag ' + r.level }, LEVEL_TEXT[r.level]), topText(A, r)))))));
+  return h('section', { class: 'section' },
+    h('div', { class: 'section-head' },
+      h('div', null,
+        h('h2', { class: 'section-title' }, 'Where people put each card'),
+        h('p', { class: 'section-sub' }, 'Share of participants who put each card in each part, with the number of people below. Darker means more. Bold is the most common choice; an empty cell means nobody.')),
+      h('div', { class: 'row' },
+        h('div', { class: 'segmented', role: 'group', 'aria-label': 'Sort rows by' },
+          h('button', { type: 'button', 'aria-pressed': R.sort === 'agreement' ? 'true' : 'false', onclick: () => { R.sort = 'agreement'; render(); } }, 'By agreement'),
+          h('button', { type: 'button', 'aria-pressed': R.sort === 'order' ? 'true' : 'false', onclick: () => { R.sort = 'order'; render(); } }, 'Card order')),
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => copyText(matrixMarkdown(A, rows), 'Table copied as Markdown') }, icon('copy'), 'Copy table'))),
+    h('div', { class: 'table-scroll' }, table),
+    h('p', { class: 'legend' },
+      h('span', null, h('i'), 'Our guess'),
+      h('span', null, 'Clear: 70% or more agree'),
+      h('span', null, 'Mostly: 50 to 69%'),
+      h('span', null, 'Split: under 50%, or a tie')));
+}
+
+function hardSection(A, cfg) {
+  const R = app.results;
+  const unsureName = cfg.unsure.name || 'Not sure';
+  const score = (r) => 2 * r.hard + 2 * (r.counts[UNSURE] || 0) + r.again;
+  const all = A.rows.filter((r) => r.n && score(r) > 0).sort((a, b) => score(b) - score(a) || b.hard - a.hard);
+  if (!all.length) return null;
+  const LIMIT = 10;
+  const rows = R.hardAll ? all : all.slice(0, LIMIT);
+  return h('section', { class: 'section' },
+    h('div', null,
+      h('h2', { class: 'section-title' }, 'Hardest cards'),
+      h('p', { class: 'section-sub' }, `How often a card was picked as hard to place, put in ${unsureName}, or moved again after it was first placed. The hardest are at the top.`)),
+    h('div', { class: 'table-scroll' }, h('table', null,
+      h('thead', null, h('tr', null,
+        h('th', { scope: 'col' }, 'Card'),
+        h('th', { scope: 'col', class: 'num' }, 'Picked as hard'),
+        h('th', { scope: 'col', class: 'num' }, `In ${unsureName}`),
+        h('th', { scope: 'col', class: 'num' }, 'Moved again'))),
+      h('tbody', null, rows.map((r) => h('tr', null,
+        h('th', { scope: 'row' }, r.label),
+        h('td', { class: 'num' }, r.hard ? `${r.hard} of ${r.n}` : ''),
+        h('td', { class: 'num' }, r.counts[UNSURE] ? `${r.counts[UNSURE]} of ${r.n}` : ''),
+        h('td', { class: 'num' }, r.again ? `${r.again} of ${r.n}` : '')))))),
+    all.length > LIMIT ? h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { R.hardAll = !R.hardAll; render(); } },
+      R.hardAll ? 'Show the top 10' : `Show all ${all.length}`)) : null);
+}
+
+function sessionsSection(all, cfg) {
+  const R = app.results;
+  const list = all.slice().sort((a, b) => (b.startedAt || b.createdAt || 0) - (a.startedAt || a.createdAt || 0));
+  return h('section', { class: 'section' },
+    h('div', null,
+      h('h2', { class: 'section-title' }, `Sessions (${list.length})`),
+      h('p', { class: 'section-sub' }, 'Open a session to see their sort, their answers and your notes. Leave a session out if something went wrong in it.')),
+    h('ul', { class: 'sessions' }, list.map((s) => {
+      const open = R.open.has(s.id);
+      const unsureCount = Object.values(s.placements || {}).filter((p) => p === UNSURE).length;
+      const tags = [s.practice ? 'practice' : '', s.excluded ? 'left out' : '', s.pending ? 'not uploaded yet' : '', s.unsortedLeft ? `${s.unsortedLeft} not sorted` : ''].filter(Boolean);
+      return h('li', { class: open ? 'open' : null },
+        h('button', {
+          class: 's-sum', type: 'button', 'aria-expanded': open ? 'true' : 'false', id: 'sess-' + s.id,
+          onclick: () => { if (open) R.open.delete(s.id); else R.open.add(s.id); app.focusId = 'sess-' + s.id; render(); },
+        },
+          h('span', { class: 's-code' }, s.code || '?'),
+          h('span', { class: 's-meta' }, fmtDate(s.startedAt || s.createdAt)),
+          h('span', { class: 's-meta' }, minutes((s.sortedAt || 0) - (s.startedAt || 0))),
+          h('span', { class: 's-meta' }, `${unsureCount} in ${(s.unsure && s.unsure.name) || 'Not sure'}`),
+          tags.map((t) => h('span', { class: 'tag' }, t)),
+          h('span', { class: 's-chev' }, icon('chevron'))),
+        open ? h('div', { class: 's-body' },
+          miniBoard(s, true),
+          (s.hardest || []).length ? h('p', { class: 's-text' }, h('b', null, 'Hardest: '), s.hardest.map((id) => (cardMap(s)[id] || { label: id }).label).join('; ')) : null,
+          s.comment ? h('p', { class: 's-text' }, h('b', null, 'Their comment: '), s.comment) : null,
+          s.notes ? h('p', { class: 's-text' }, h('b', null, 'Notes: '), s.notes) : null,
+          s.example ? null : h('div', { class: 'row' },
+            h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => toggleExcluded(s) }, s.excluded ? 'Include in the results' : 'Leave out of the results'),
+            h('button', { class: 'btn btn-quiet btn-sm', type: 'button', onclick: () => confirmDialog(`Delete ${s.code}?`, 'This removes the session for good. Download a backup first if you might need it.', 'Delete', () => { deleteSession(s.id); toast(`Deleted ${s.code}`); }) }, 'Delete'))) : null);
+    })));
+}
+function toggleExcluded(s) {
+  const copy = clone(s);
+  delete copy.pending;
+  copy.excluded = !copy.excluded;
+  saveSession(copy);
+  if (store.mode === 'db') { store.dbSessions.set(copy.id, copy); }
+  render();
+  toast(copy.excluded ? `${copy.code} is left out` : `${copy.code} is included`);
+}
+
+/* ---------- Export and import ---------- */
+
+function exportSection(all, A, cfg) {
+  return h('section', { class: 'section' },
+    h('div', null,
+      h('h2', { class: 'section-title' }, 'Back up and export'),
+      h('p', { class: 'section-sub' }, 'The spreadsheet files open in Excel or Google Sheets. The backup holds everything, so it can be imported here or into another copy of this page.')),
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => saveFile(`card-sort-placements-${stamp()}.csv`, placementsCsv(all)) }, icon('download'), 'Every placement (CSV)'),
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => saveFile(`card-sort-summary-${stamp()}.csv`, matrixCsv(A)) }, icon('download'), 'Summary table (CSV)'),
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => saveFile(`card-sort-backup-${stamp()}.json`, JSON.stringify({ format: TOOL, version: 1, exportedAt: new Date().toISOString(), config: cfg, sessions: all.map((s) => { const c = clone(s); delete c.pending; return c; }) }, null, 1)) }, icon('download'), 'Download backup')),
+    importSection(true));
+}
+function importSection(inline) {
+  const input = h('input', { type: 'file', accept: '.json,application/json', class: 'sr-only', id: 'import-file', onchange: (e) => importFile(e.target.files && e.target.files[0]) });
+  const btn = h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => input.click() }, icon('upload'), 'Import backup');
+  if (inline) return h('div', { class: 'row' }, btn, input, h('span', { class: 'muted small' }, 'Adds sessions from a backup file. Sessions already here are kept.'));
+  return h('section', { class: 'section' },
+    h('h2', { class: 'section-title' }, 'Import a backup'),
+    h('p', { class: 'section-sub' }, 'If sessions were run on another laptop or in the offline copy, import their backup file here.'),
+    h('div', { class: 'row' }, btn, input));
+}
+async function importFile(file) {
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { toast('That file isn’t a card sort backup'); return; }
+  const list = Array.isArray(data) ? data : data && Array.isArray(data.sessions) ? data.sessions : null;
+  if (!list) { toast('That file isn’t a card sort backup'); return; }
+  const have = new Map(allSessions().map((s) => [s.id, s]));
+  let added = 0, same = 0;
+  for (const s of list) {
+    if (!validSession(s) || s.example) continue;
+    const mine = have.get(s.id);
+    if (mine && (mine.updatedAt || 0) >= (s.updatedAt || 0)) { same++; continue; }
+    await saveSession(s);
+    added++;
+  }
+  render();
+  toast(added ? `Imported ${added} ${plural(added, 'session', 'sessions')}${same ? `, ${same} already here` : ''}` : 'Nothing new in that file');
+}
+
+function stamp() { const d = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; }
+function csvCell(v) {
+  const s = v == null ? '' : String(v);
+  return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function toCsv(rows) { return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'; }
+function placementsCsv(all) {
+  const rows = [['session_id', 'participant', 'practice', 'left_out', 'date', 'minutes_to_sort', 'card_id', 'card', 'our_guess', 'placed_in_id', 'placed_in', 'times_placed', 'picked_as_hard']];
+  for (const s of all) {
+    const names = Object.fromEntries(trays(s).map((t) => [t.id, t.name]));
+    const mins = s.sortedAt && s.startedAt ? ((s.sortedAt - s.startedAt) / 60000).toFixed(1) : '';
+    for (const id of s.order) {
+      const card = cardMap(s)[id] || { label: id };
+      const p = s.placements[id] || '';
+      rows.push([s.id, s.code, s.practice ? 'yes' : 'no', s.excluded ? 'yes' : 'no', s.startedAt ? new Date(s.startedAt).toISOString() : '', mins, id, card.label, card.expected || '', p, p ? names[p] || p : 'not sorted', (s.moves || {})[id] || 0, (s.hardest || []).includes(id) ? 'yes' : 'no']);
+    }
+  }
+  return toCsv(rows);
+}
+function matrixCsv(A) {
+  const rows = [['card_id', 'card', 'our_guess', 'participants', ...A.cols.map((c) => c.name + ' %'), 'most_common', 'agreement %', 'agreement']];
+  for (const r of A.rows.filter((x) => x.n)) {
+    const top = r.tie ? r.ranked.filter((x) => x.v === r.topCount).map((x) => x.name).join(' / ') : r.top ? colName(A, r.top) : '';
+    rows.push([r.id, r.label, r.expected ? colName(A, r.expected) : '', r.n, ...A.cols.map((c) => Math.round(((r.counts[c.id] || 0) / r.n) * 100)), top, Math.round(r.agreement * 100), LEVEL_TEXT[r.level]]);
+  }
+  return toCsv(rows);
+}
+function matrixMarkdown(A, rows) {
+  const esc = (s) => String(s).replace(/\|/g, '\\|');
+  const head = ['Card', ...A.cols.map((c) => c.name), 'Agreement'];
+  const lines = ['| ' + head.map(esc).join(' | ') + ' |', '| ' + head.map((_, i) => (i ? ':---:' : '---')).join(' | ') + ' |'];
+  for (const r of rows) {
+    lines.push('| ' + [esc(r.label), ...A.cols.map((c) => { const v = r.counts[c.id] || 0; const p = v ? pct(v / r.n) : ''; return r.top === c.id && !r.tie ? `**${p}**` : p; }), esc(`${LEVEL_TEXT[r.level]}: ${topText(A, r)}`)].join(' | ') + ' |');
+  }
+  return lines.join('\n') + `\n\n${A.rows.length ? `n = ${Math.max(...rows.map((r) => r.n))} participants.` : ''}\n`;
+}
+
+/* Called straight from a click, with no await before the save, so the
+   browser (or the artifact viewer) still sees it as the person's own action. */
+function saveFile(filename, text) {
+  if (store.downloads) {
+    store.downloads.save({ filename, data: text }).then(() => toast('Saved ' + filename), (e) => {
+      if (e && e.code === 'declined') return;
+      if (e && e.code === 'rate_limited') { toast('Another save is still open. Try again in a moment.'); return; }
+      showCopyDialog(filename, text);
+    });
+    return;
+  }
+  if (store.inViewer) {
+    store.downloadsP.then((d) => { if (d) saveFile(filename, text); else showCopyDialog(filename, text); });
+    return;
+  }
+  try {
+    const blob = new Blob([text], { type: filename.endsWith('.json') ? 'application/json' : 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = h('a', { href: url, download: filename });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast('Saved ' + filename);
+  } catch (e) { showCopyDialog(filename, text); }
+}
+function showCopyDialog(filename, text) {
+  const area = h('textarea', { class: 'copy-area', readonly: true, value: text.replace(/^﻿/, ''), 'aria-label': filename });
+  openDialog('Copy the file’s contents', h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
+    h('p', null, `This page can’t save files here. Copy the text below and paste it into a new file called ${filename}.`), area), [
+    { label: 'Close' },
+    { label: 'Copy', primary: true, run: () => copyText(text.replace(/^﻿/, ''), 'Copied') },
+  ]);
+  area.select();
+}
+async function copyText(text, done) {
+  try { await navigator.clipboard.writeText(text); toast(done || 'Copied'); }
+  catch (e) {
+    const area = h('textarea', { class: 'copy-area', readonly: true, value: text, 'aria-label': 'Text to copy' });
+    openDialog('Copy this text', area, [{ label: 'Close', primary: true }]);
+    area.focus();
+    area.select();
+  }
+}
+
+/* =====================================================================
+   Views: cards and categories
+   ===================================================================== */
+
+function viewSetup() {
+  const S = app.setup;
+  if (!S.draft && (store.mode === 'connecting' || (store.mode === 'db' && !store.configReady))) {
+    // Never build the form from the defaults while the saved cards are on their way:
+    // saving that form would overwrite the team's changes.
+    return h('div', { class: 'wrap' }, h('main', { class: 'page wide' },
+      h('header', { class: 'head' },
+        h('a', { class: 'back', href: '#start' }, icon('back'), 'Start'),
+        h('h1', { class: 'title' }, 'Cards and categories')),
+      h('section', { class: 'panel empty' }, h('h2', { class: 'section-title' }, 'Loading the cards…'), h('p', null, 'This can take a few seconds.'))));
+  }
+  if (!S.draft) { S.draft = clone(getConfig()); S.dirty = false; S.errors = []; }
+  const d = S.draft;
+  const used = doneSessions().filter((s) => !s.practice).length;
+  const mark = () => { if (!S.dirty) { S.dirty = true; updateSaveBar(); } };
+  const takenIds = () => new Set([...d.categories.map((c) => c.id), ...d.cards.map((c) => c.id), UNSURE]);
+
+  const catRows = d.categories.map((c, i) => h('li', { class: 'edit-row' },
+    h('span', { class: 'edit-num' }, String(i + 1)),
+    h('input', { class: 'input sm', id: 'cat-name-' + c.id, value: c.name, 'aria-label': `Name of part ${i + 1}`, oninput: (e) => { c.name = e.target.value; mark(); refreshGuessOptions(); } }),
+    h('input', { class: 'input sm', id: 'cat-desc-' + c.id, value: c.description || '', placeholder: 'Short description', 'aria-label': `Description of ${c.name || 'part ' + (i + 1)}`, oninput: (e) => { c.description = e.target.value; mark(); } }),
+    h('button', { class: 'btn-icon', type: 'button', 'aria-label': `Remove ${c.name || 'part ' + (i + 1)}`, disabled: d.categories.length <= 2, onclick: () => {
+      d.categories.splice(i, 1);
+      d.cards.forEach((card) => { if (card.expected === c.id) card.expected = ''; });
+      S.dirty = true; render();
+    } }, icon('x'))));
+
+  const cardRows = d.cards.map((c, i) => h('li', { class: 'edit-row card-row' },
+    h('span', { class: 'edit-num' }, String(i + 1)),
+    h('input', { class: 'input sm', id: 'card-label-' + c.id, value: c.label, 'aria-label': `Card ${i + 1}`, oninput: (e) => { c.label = e.target.value; mark(); } }),
+    h('select', { class: 'select sm', id: 'card-guess-' + c.id, 'aria-label': `Our guess for card ${i + 1}`, onchange: (e) => { c.expected = e.target.value; mark(); } },
+      guessOptionsFor(d).map(([v, t]) => h('option', { value: v, selected: (c.expected || '') === v }, v ? 'Guess: ' + t : t))),
+    h('input', { class: 'input sm', id: 'card-note-' + c.id, value: c.note || '', placeholder: 'Note for the team (not shown)', 'aria-label': `Note for card ${i + 1}`, oninput: (e) => { c.note = e.target.value; mark(); } }),
+    h('button', { class: 'btn-icon', type: 'button', 'aria-label': `Remove card ${i + 1}`, disabled: d.cards.length <= 2, onclick: () => { d.cards.splice(i, 1); S.dirty = true; render(); } }, icon('x'))));
+
+  return h('div', { class: 'wrap' }, h('main', { class: 'page wide' },
+    h('header', { class: 'head' },
+      h('a', { class: 'back', href: '#start' }, icon('back'), 'Start'),
+      eyebrow('Card sort', 'Set up'),
+      h('h1', { class: 'title' }, 'Cards and categories'),
+      h('p', { class: 'lede' }, 'Change these before the first real session. Each session keeps a copy of the cards it used, so earlier results stay readable.')),
+    used ? h('div', { class: 'note strong' }, icon('alert'), h('div', null, `${used} ${plural(used, 'participant has', 'participants have')} already sorted these cards. If you change the wording now, their results and new results won’t compare well.`)) : null,
+    storageNote().filter((n) => store.mode !== 'db' || n.classList.contains('strong')),
+    h('section', { class: 'section' },
+      h('div', null,
+        h('h2', { class: 'section-title' }, 'Parts of the app'),
+        h('p', { class: 'section-sub' }, 'The categories of the closed sort. Participants see the name and, if switched on below, the description.')),
+      h('ul', { class: 'edit-list' }, catRows),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: d.categories.length >= 8, onclick: () => {
+        const id = uniqueId('cat-', takenIds());
+        d.categories.push({ id, name: '', description: '' });
+        S.dirty = true; app.focusId = 'cat-name-' + id; render();
+      } }, icon('plus'), 'Add a part'))),
+    h('section', { class: 'section' },
+      h('h2', { class: 'section-title' }, 'The Not sure pile'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'unsure-on', checked: d.unsure.enabled, onchange: (e) => { d.unsure.enabled = e.target.checked; S.dirty = true; render(); } }), 'Give participants a pile for cards they can’t place'),
+      d.unsure.enabled ? h('div', { class: 'edit-row' },
+        h('span'),
+        h('input', { class: 'input sm', id: 'unsure-name', value: d.unsure.name, 'aria-label': 'Name of the pile', oninput: (e) => { d.unsure.name = e.target.value; mark(); refreshGuessOptions(); } }),
+        h('input', { class: 'input sm', id: 'unsure-desc', value: d.unsure.description, 'aria-label': 'Description of the pile', oninput: (e) => { d.unsure.description = e.target.value; mark(); } }),
+        h('span')) : null),
+    h('section', { class: 'section' },
+      h('div', null,
+        h('h2', { class: 'section-title' }, `Cards (${d.cards.length})`),
+        h('p', { class: 'section-sub' }, 'Write what people find or do, in their words. Avoid the names of the parts in the card text, or people match words instead of thinking. Our guess is only used on the Results page.')),
+      h('ul', { class: 'edit-list' }, cardRows),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: d.cards.length >= 80, onclick: () => {
+        const id = uniqueId('c', takenIds());
+        d.cards.push({ id, label: '', expected: '', note: '' });
+        S.dirty = true; app.focusId = 'card-label-' + id; render();
+      } }, icon('plus'), 'Add a card'))),
+    h('section', { class: 'section' },
+      h('h2', { class: 'section-title' }, 'Options'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-shuffle', checked: d.options.shuffle, onchange: (e) => { d.options.shuffle = e.target.checked; mark(); } }), 'Shuffle the cards for each participant'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-desc', checked: d.options.showDescriptions, onchange: (e) => { d.options.showDescriptions = e.target.checked; mark(); } }), 'Show the descriptions of the parts while sorting'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-questions', checked: d.options.askQuestions, onchange: (e) => { d.options.askQuestions = e.target.checked; mark(); } }), 'Ask which cards were hardest, and for comments, after sorting')),
+    S.errors.length ? h('div', { class: 'note strong', role: 'alert' }, icon('alert'), h('ul', { class: 'errors' }, S.errors.map((e) => h('li', null, e)))) : null,
+    h('div', { class: 'save-bar', id: 'save-bar' }, saveBarContent()),
+    h('div', { class: 'row' }, h('button', { class: 'btn btn-quiet btn-sm', type: 'button', onclick: () => confirmDialog('Restore the original cards?', 'This puts back the 26 cards and 5 parts this card sort started with. Nothing is saved until you press Save changes.', 'Restore', () => {
+      S.draft = clone(DEFAULT_CONFIG); S.dirty = true; S.errors = []; render();
+    }) }, 'Restore the original cards and parts')),
+  ));
+}
+function guessOptionsFor(d) {
+  return [['', 'No guess'], ...d.categories.map((c) => [c.id, c.name || 'Untitled']), ...(d.unsure.enabled ? [[UNSURE, d.unsure.name || 'Not sure']] : [])];
+}
+/** Renaming a part updates the guess menus in place, without a re-render that would move focus. */
+function refreshGuessOptions() {
+  const d = app.setup.draft;
+  if (!d) return;
+  const opts = guessOptionsFor(d);
+  document.querySelectorAll('select[id^="card-guess-"]').forEach((sel) => {
+    const v = sel.value;
+    sel.replaceChildren(...opts.map(([val, t]) => h('option', { value: val, selected: v === val }, val ? 'Guess: ' + t : t)));
+    sel.value = v;
+  });
+}
+function saveBarContent() {
+  const S = app.setup;
+  return [
+    h('span', { class: 'state' }, S.dirty ? 'You have unsaved changes.' : 'Everything is saved.'),
+    h('button', { class: 'btn btn-quiet btn-sm', type: 'button', disabled: !S.dirty, onclick: () => { S.draft = null; S.dirty = false; S.errors = []; render(); } }, 'Discard changes'),
+    h('button', { class: 'btn btn-primary btn-sm', type: 'button', id: 'save-config', disabled: !S.dirty, onclick: saveSetup }, 'Save changes'),
+  ];
+}
+function updateSaveBar() {
+  const bar = document.getElementById('save-bar');
+  if (bar) bar.replaceChildren(...saveBarContent());
+}
+async function saveSetup() {
+  const S = app.setup;
+  const d = S.draft;
+  const errors = [];
+  d.categories.forEach((c, i) => { c.name = c.name.trim(); c.description = (c.description || '').trim(); if (!c.name) errors.push(`Part ${i + 1} needs a name.`); });
+  d.cards.forEach((c, i) => { c.label = c.label.trim(); c.note = (c.note || '').trim(); if (!c.label) errors.push(`Card ${i + 1} is empty.`); });
+  const names = d.categories.map((c) => c.name.toLowerCase()).filter(Boolean);
+  if (new Set(names).size !== names.length) errors.push('Two parts have the same name.');
+  const labels = d.cards.map((c) => c.label.toLowerCase()).filter(Boolean);
+  if (new Set(labels).size !== labels.length) errors.push('Two cards have the same text.');
+  d.unsure.name = (d.unsure.name || '').trim() || 'Not sure';
+  const validGuess = new Set([...d.categories.map((c) => c.id), ...(d.unsure.enabled ? [UNSURE] : [])]);
+  d.cards.forEach((c) => { if (c.expected && !validGuess.has(c.expected)) c.expected = ''; });
+  S.errors = errors;
+  if (errors.length) { render(); return; }
+  try {
+    await saveConfig(d);
+    S.dirty = false;
+    S.draft = null;
+    render();
+    toast('Saved. New sessions use these cards.');
+  } catch (e) {
+    S.errors = [store.mode === 'db' ? errorText(e) : 'Couldn’t save in this browser.'];
+    render();
+  }
+}
+
+/* =====================================================================
+   Boot
+   ===================================================================== */
+
+const VIEWS = { start: viewStart, intro: viewIntro, sort: viewSort, questions: viewQuestions, thanks: viewThanks, results: viewResults, setup: viewSetup };
+
+const saved = ls.get(LS.current, null);
+if (validSession(saved)) app.resumable = saved;
+window.addEventListener('hashchange', route);
+document.addEventListener('keydown', onSortKey);
+document.addEventListener('fullscreenchange', () => { if (app.view !== 'sort') render(); });
+window.addEventListener('online', () => { flushOutbox(); });
+if (store.inViewer) store.mode = 'connecting';
+route();
+initStorage();
+})();
+</script>
+<!-- artifact:end -->
+</body>
+</html>

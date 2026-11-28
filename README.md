@@ -8,6 +8,8 @@ Experience Design group project, University of Coimbra, 2026.
 
 **Every design choice is explained in [`docs/DECISIONS.md`](docs/DECISIONS.md)**, linked to the interviews and earlier user tests. **The change from v3 to v4 is documented screen by screen, with screenshots of both versions, in [`docs/iteration-v3-to-v4`](docs/iteration-v3-to-v4/README.md).**
 
+**The card sort for the next iteration's navigation (user test, 30 Nov 2026) is in [`docs/card-sort`](docs/card-sort/README.md):** the 26 cards and why each one is there, how to run a session, and how to read the results.
+
 ## Run it
 
 ```bash
