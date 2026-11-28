@@ -168,14 +168,38 @@ html.is-dragging .tray, html.is-dragging .deck { border-color: var(--line-strong
 html.is-dragging .is-over, .is-over { border-color: var(--ink); border-style: solid; background: var(--fill-strong); }
 
 /* ---------- Cards ---------- */
-.card { flex: none; display: flex; align-items: flex-start; gap: 10px; width: 100%; margin: 0; text-align: left; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-small); padding: 11px 14px 11px 9px; font-size: 16px; font-weight: 500; line-height: 1.3; box-shadow: var(--shadow-card); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; transition: border-color .15s ease, background-color .15s ease, opacity .15s ease; }
+/* A card is a box holding the card itself (a button: drag it, or click to
+   pick it) and a ? button that opens a short explanation underneath. */
+.card { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; width: 100%; margin: 0; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: var(--r-small); box-shadow: var(--shadow-card); cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: pan-y; transition: border-color .15s ease, background-color .15s ease, opacity .15s ease; }
 .card:hover { border-color: var(--line-strong); }
+.card-main { display: flex; align-items: flex-start; gap: 10px; min-width: 0; margin: 0; padding: 11px 6px 11px 9px; border: 0; border-radius: var(--r-small); background: none; color: inherit; font: inherit; font-size: 16px; font-weight: 500; line-height: 1.3; text-align: left; cursor: inherit; }
+.card-main:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
 .card .grip { flex: none; width: 14px; height: 20px; color: var(--muted-light); display: grid; place-items: center; }
 .card .grip svg { width: 12px; height: 18px; }
 .card-text { min-width: 0; overflow-wrap: anywhere; }
-.tray .card { font-size: 15px; padding: 9px 12px 9px 8px; }
+.card-help { flex: none; width: 28px; height: 28px; margin: 7px 8px 7px 0; padding: 0; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: background-color .15s ease, color .15s ease, border-color .15s ease; }
+.card-help:hover { color: var(--ink); border-color: var(--ink); }
+.card-help[aria-expanded="true"] { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.card-explain { grid-column: 1 / -1; padding: 0 14px 12px 33px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 400; line-height: 1.4; color: var(--muted); cursor: default; user-select: text; -webkit-user-select: text; }
+.card-example b { font-weight: 600; color: var(--ink); }
+.tray .card-main { font-size: 15px; padding: 9px 4px 9px 8px; }
+.tray .card-help { width: 26px; height: 26px; margin: 5px 6px 5px 0; font-size: 14px; }
+.tray .card-explain { padding: 0 12px 10px 30px; font-size: 13px; }
 .card.is-selected { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
 .card.is-selected .grip { color: inherit; opacity: .6; }
+.card.is-selected .card-main:focus-visible { outline-color: var(--on-ink); }
+.card.is-selected .card-help { background: transparent; border-color: currentColor; color: inherit; }
+.card.is-selected .card-help[aria-expanded="true"] { background: var(--on-ink); border-color: var(--on-ink); color: var(--ink); }
+.card.is-selected .card-explain, .card.is-selected .card-example b { color: inherit; }
+@media (pointer: coarse) { .card-help, .tray .card-help { width: 36px; height: 36px; margin: 4px 5px 4px 0; } }
+/* Language switch */
+.lang-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.lang-label { font-size: 14px; font-weight: 500; color: var(--muted); }
+.segmented.lang { flex-wrap: wrap; border-radius: 24px; }
+.segmented.lang button { height: 40px; font-size: 15px; }
+.lang-select select { height: 44px; max-width: 200px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--ink); box-shadow: var(--shadow-card); padding: 0 12px; font-size: 15px; font-weight: 500; cursor: pointer; }
+.lang-select select:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.tray-en { margin-left: 4px; font-size: 12px; font-weight: 500; letter-spacing: .02em; color: var(--muted); white-space: nowrap; }
 .card.is-origin { opacity: .35; border-style: dashed; box-shadow: none; }
 .card.just-placed { animation: placed .8s ease-out; }
 @keyframes placed { from { box-shadow: 0 0 0 3px var(--ink); } to { box-shadow: var(--shadow-card); } }
@@ -262,8 +286,17 @@ li.open .s-chev svg { transform: rotate(180deg); }
 
 /* ---------- Setup ---------- */
 .edit-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.edit-row { display: grid; grid-template-columns: 30px minmax(0, 1.2fr) minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
-.edit-row.card-row { grid-template-columns: 30px minmax(0, 1.5fr) minmax(130px, .6fr) minmax(0, 1fr) 44px; }
+.edit-item { display: flex; flex-direction: column; gap: 8px; }
+.edit-row { display: grid; grid-template-columns: 30px minmax(0, 1.2fr) minmax(0, 1fr) 44px 44px; gap: 8px; align-items: center; }
+.edit-row.card-row { grid-template-columns: 30px minmax(0, 1.5fr) minmax(130px, .6fr) minmax(0, 1fr) 44px 44px; }
+.btn-icon.on { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.edit-more { margin-left: 38px; padding: 14px; border-radius: 16px; background: var(--fill); display: flex; flex-direction: column; gap: 10px; }
+.edit-more-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.edit-more-hint { font-size: 13px; color: var(--muted); }
+.edit-lang { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.edit-lang-name { font-size: 14px; font-weight: 600; }
+.mini-field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.mini-field .input { color: var(--ink); }
 .edit-num { font-size: 14px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
 .save-bar { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow-lift); }
 .save-bar .state { padding-left: 10px; color: var(--muted); font-size: 15px; margin-right: auto; }
@@ -291,8 +324,12 @@ li.open .s-chev svg { transform: rotate(180deg); }
   .tray-title h3, .deck-head h2 { font-size: 17px; }
   .tray-title p { font-size: 13px; margin-top: 1px; }
   .deck-list, .tray-body { gap: 6px; padding: 2px 10px 10px; }
-  .card { padding: 9px 12px 9px 8px; font-size: 15px; }
-  .tray .card { padding: 7px 10px 7px 7px; font-size: 14px; }
+  .card-main { padding: 9px 4px 9px 8px; font-size: 15px; }
+  .tray .card-main { padding: 7px 4px 7px 7px; font-size: 14px; }
+  .card-help { width: 26px; height: 26px; margin: 5px 6px 5px 0; }
+  .tray .card-help { width: 24px; height: 24px; margin: 4px 5px 4px 0; font-size: 13px; }
+  .lang-select select, .top-actions .btn-sm, .top-actions .btn-icon { height: 40px; }
+  .top-actions .btn-icon { width: 40px; }
 }
 
 /* ---------- Narrow screens ---------- */
@@ -307,13 +344,21 @@ li.open .s-chev svg { transform: rotate(180deg); }
   .board { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: auto; }
   .tray { min-height: 150px; }
   .tray-body { max-height: 300px; }
-  .edit-row, .edit-row.card-row { grid-template-columns: 26px minmax(0, 1fr) 44px; }
-  .edit-row > :nth-child(3), .edit-row.card-row > :nth-child(3), .edit-row.card-row > :nth-child(4) { grid-column: 2; }
-  .edit-row > :last-child { grid-column: 3; grid-row: 1; }
+  .edit-row, .edit-row.card-row { grid-template-columns: 26px minmax(0, 1fr) 44px 44px; }
+  .edit-row .er-num { grid-row: 1; grid-column: 1; }
+  .edit-row .er-main { grid-row: 1; grid-column: 2; }
+  .edit-row .er-more { grid-row: 1; grid-column: 3; }
+  .edit-row .er-remove { grid-row: 1; grid-column: 4; }
+  .edit-row .er-sub { grid-column: 2 / -1; }
+  .edit-more { margin-left: 0; }
 }
 @media (max-width: 560px) {
   .board { grid-template-columns: minmax(0, 1fr); }
-  .top-actions { flex: 1 1 100%; }
+  /* Too tall to pin on a phone once the language menu is in it. */
+  .sort-top { position: static; margin-block: 0; padding-block: 0; }
+  .top-actions { flex: 1 1 100%; flex-wrap: wrap; }
+  .lang-select { flex: 1 1 100%; }
+  .lang-select select { width: 100%; max-width: none; }
   .top-actions .btn-primary { flex: 1; }
   .panel { padding: 18px; }
   .save-bar { border-radius: 22px; }
@@ -344,52 +389,328 @@ li.open .s-chev svg { transform: rotate(180deg); }
 const UNSURE = 'unsure';
 const TOOL = 'instant-democracy-card-sort';
 
+/* Each card: the English text (label, explanation, example) and the same in
+   European and Brazilian Portuguese. The explanations say what a card means,
+   never where it goes, so they don't give answers away. */
+function C(id, expected, note, en, pt, br) {
+  return {
+    id, expected, note, label: en[0], explain: en[1], example: en[2],
+    tr: { 'pt-PT': { label: pt[0], explain: pt[1], example: pt[2] }, 'pt-BR': { label: br[0], explain: br[1], example: br[2] } },
+  };
+}
+
 const DEFAULT_CONFIG = {
   title: 'Instant Democracy card sort',
   categories: [
-    { id: 'home', name: 'Home', description: 'The Coimbra feed, the first screen you see' },
-    { id: 'notifications', name: 'Notifications', description: 'Updates the app sends you' },
-    { id: 'profile', name: 'Profile', description: 'Your own page in the app' },
-    { id: 'settings', name: 'Settings', description: 'Options you can change' },
-    { id: 'help', name: 'Help', description: 'Answers and support' },
+    { id: 'home', name: 'Home', description: 'The Coimbra feed, the first screen you see',
+      tr: { 'pt-PT': { name: 'Início', description: 'O feed de Coimbra, o primeiro ecrã que vê' }, 'pt-BR': { name: 'Início', description: 'O feed de Coimbra, a primeira tela que você vê' } } },
+    { id: 'notifications', name: 'Notifications', description: 'Updates the app sends you',
+      tr: { 'pt-PT': { name: 'Notificações', description: 'Avisos que a aplicação lhe envia' }, 'pt-BR': { name: 'Notificações', description: 'Avisos que o app envia para você' } } },
+    { id: 'profile', name: 'Profile', description: 'Your own page in the app',
+      tr: { 'pt-PT': { name: 'Perfil', description: 'A sua página na aplicação' }, 'pt-BR': { name: 'Perfil', description: 'Sua página no app' } } },
+    { id: 'settings', name: 'Settings', description: 'Options you can change',
+      tr: { 'pt-PT': { name: 'Definições', description: 'Opções que pode mudar' }, 'pt-BR': { name: 'Configurações', description: 'Opções que você pode mudar' } } },
+    { id: 'help', name: 'Help', description: 'Answers and support',
+      tr: { 'pt-PT': { name: 'Ajuda', description: 'Respostas e assistência' }, 'pt-BR': { name: 'Ajuda', description: 'Respostas e suporte' } } },
   ],
-  unsure: { enabled: true, name: 'Not sure', description: 'If you can’t decide, put the card here' },
+  unsure: { enabled: true, name: 'Not sure', description: 'If you can’t decide, put the card here',
+    tr: { 'pt-PT': { name: 'Não tenho a certeza', description: 'Se não conseguir decidir, ponha o cartão aqui' }, 'pt-BR': { name: 'Não tenho certeza', description: 'Se não conseguir decidir, coloque o cartão aqui' } } },
   cards: [
-    { id: 'c01', label: 'Issues that still need supporters', expected: 'home', note: 'v4: the feed, Open tab. An easy one to start.' },
-    { id: 'c02', label: 'City votes that are open now', expected: 'home', note: 'v4: the feed (Open tab) and the bell (City vote open).' },
-    { id: 'c03', label: 'Results of city votes that have closed', expected: 'home', note: 'v4: the feed, Closed tab.' },
-    { id: 'c04', label: 'Issues that didn’t get 50 supporters in time', expected: 'home', note: 'v4: the feed, Closed tab, shown as Expired (D22).' },
-    { id: 'c05', label: 'Issues about one topic, like Transport', expected: 'home', note: 'Not in v4. A filter on the feed, or part of picking topics?' },
-    { id: 'c06', label: 'Search for an issue', expected: 'home', note: 'Not in v4. An easy one.' },
-    { id: 'c07', label: 'Issues you posted', expected: 'profile', note: 'Not in v4. The issue page only says Posted by you.' },
-    { id: 'c08', label: 'Issues you support', expected: 'profile', note: 'Not in v4.' },
-    { id: 'c09', label: 'How you voted in past city votes', expected: 'profile', note: 'v4: (your vote) on each result. Only you can see it (D20).' },
-    { id: 'c10', label: 'The name others see when you post', expected: 'profile', note: 'v4: Posted by Sofia on the issue page.' },
-    { id: 'c11', label: 'A new issue in one of your topics', expected: 'notifications', note: 'v4: the bell, New issue in Transport (D23).' },
-    { id: 'c12', label: 'An issue you support reached 50', expected: 'notifications', note: 'v4: everyone gets City vote open; supporters get nothing extra.' },
-    { id: 'c13', label: 'Your issue expired before it reached 50', expected: 'notifications', note: 'v4: only shown in the Closed tab, no notification (D22).' },
-    { id: 'c14', label: 'The result of a city vote you took part in', expected: 'notifications', note: 'v4: the bell, Result sent to SMTUC.' },
-    { id: 'c15', label: 'Replies from SMTUC and the Câmara Municipal', expected: 'notifications', note: 'v4: the bell (SMTUC replied) and the result page (D21).' },
-    { id: 'c16', label: 'Choose the topics you care about', expected: 'settings', note: 'v4: only in onboarding (D23).' },
-    { id: 'c17', label: 'Pause alerts for a while', expected: 'settings', note: 'Not in v4. The gear on Notifications is a placeholder.' },
-    { id: 'c18', label: 'Switch to another city', expected: 'settings', note: 'Not in v4. The feed header says Coimbra.' },
-    { id: 'c19', label: 'Change the app’s language', expected: 'settings', note: 'Not in v4. An easy one.' },
-    { id: 'c20', label: 'Delete your account', expected: 'settings', note: 'Not in v4.' },
-    { id: 'c21', label: 'How an issue gets to a city vote', expected: 'help', note: 'v4: the three steps in onboarding.' },
-    { id: 'c22', label: 'Who can see how you voted', expected: 'help', note: 'v4: Your vote is private, after voting (D20).' },
-    { id: 'c23', label: 'Which organisations receive the results', expected: 'help', note: 'v4: Sent to SMTUC or Câmara Municipal (D21).' },
-    { id: 'c24', label: 'Report a fake or offensive issue', expected: 'help', note: 'v4: the flag on the issue page (placeholder). Not sure is a likely answer.' },
-    { id: 'c25', label: 'Send feedback about the app', expected: 'help', note: 'Not in v4.' },
-    { id: 'c26', label: 'How often the city replies to results', expected: 'help', note: 'Not in v4. A trust detail for António.' },
+    C('c01', 'home', 'v4: the feed, Open tab. An easy one to start.',
+      ['Issues that still need supporters', 'Issues people posted that don’t have 50 supporters yet.', '“Nowhere to park in Baixa in the evening” has 34 of 50.'],
+      ['Problemas que ainda precisam de apoiantes', 'Problemas publicados que ainda não têm 50 apoiantes.', '«Não há onde estacionar na Baixa à noite» tem 34 de 50.'],
+      ['Problemas que ainda precisam de apoiadores', 'Problemas publicados que ainda não têm 50 apoiadores.', '“Sem lugar para estacionar na Baixa à noite” tem 34 de 50.']),
+    C('c02', 'home', 'v4: the feed (Open tab) and the bell (City vote open).',
+      ['City votes that are open now', 'Issues that reached 50 supporters, so everyone in Coimbra can vote on them right now.', 'The vote on the roadworks near the stadium is open.'],
+      ['Votações da cidade que estão abertas agora', 'Problemas que chegaram aos 50 apoiantes. Agora toda a gente em Coimbra pode votar neles.', 'A votação sobre as obras perto do estádio está aberta.'],
+      ['Votações da cidade que estão abertas agora', 'Problemas que chegaram a 50 apoiadores. Agora todo mundo em Coimbra pode votar neles.', 'A votação sobre as obras perto do estádio está aberta.']),
+    C('c03', 'home', 'v4: the feed, Closed tab.',
+      ['Results of city votes that have closed', 'How city votes that are over ended.', '74% agreed to move the flea market to Saturdays.'],
+      ['Resultados das votações da cidade que já terminaram', 'Como acabaram as votações que já fecharam.', '74% concordaram em mudar a feira de velharias para sábado.'],
+      ['Resultados das votações da cidade que já terminaram', 'Como terminaram as votações que já fecharam.', '74% concordaram em mudar a feira de antiguidades para sábado.']),
+    C('c04', 'home', 'v4: the feed, Closed tab, shown as Expired (D22).',
+      ['Issues that didn’t get 50 supporters in time', 'Issues that had 7 days to get 50 supporters and didn’t, so there was no city vote.', '“Late-night noise in Alta” stopped at 22 of 50.'],
+      ['Problemas que não chegaram aos 50 apoiantes a tempo', 'Problemas que tiveram 7 dias para chegar aos 50 apoiantes e não chegaram. Por isso, não houve votação.', '«Barulho à noite na Alta» ficou nos 22 de 50.'],
+      ['Problemas que não chegaram a 50 apoiadores a tempo', 'Problemas que tiveram 7 dias para chegar a 50 apoiadores e não chegaram. Por isso, não houve votação.', '“Barulho à noite na Alta” parou em 22 de 50.']),
+    C('c05', 'home', 'Not in v4. A filter on the feed, or part of picking topics?',
+      ['Issues about one topic, like Transport', 'Seeing only the issues about one subject.', 'Only Transport issues, without Noise or Parking.'],
+      ['Problemas sobre um só tema, como Transportes', 'Ver só os problemas sobre um assunto.', 'Só Transportes, sem Barulho nem Estacionamento.'],
+      ['Problemas de um só tema, como Transportes', 'Ver só os problemas de um assunto.', 'Só Transportes, sem Barulho nem Estacionamento.']),
+    C('c06', 'home', 'Not in v4. An easy one.',
+      ['Search for an issue', 'Typing words to find one issue.', 'Typing “bus” to find the bus to Polo II.'],
+      ['Pesquisar um problema', 'Escrever palavras para encontrar um problema.', 'Escrever «autocarro» para encontrar o autocarro para o Polo II.'],
+      ['Buscar um problema', 'Digitar palavras para encontrar um problema.', 'Digitar “ônibus” para encontrar o ônibus para o Polo II.']),
+    C('c07', 'profile', 'Not in v4. The issue page only says Posted by you.',
+      ['Issues you posted', 'The issues you posted yourself.', 'The issue about the bus to Polo II that you posted.'],
+      ['Problemas que publicou', 'Os problemas publicados por si.', 'O problema do autocarro para o Polo II, que publicou.'],
+      ['Problemas que você publicou', 'Os problemas que você mesmo publicou.', 'O problema do ônibus para o Polo II, que você publicou.']),
+    C('c08', 'profile', 'Not in v4.',
+      ['Issues you support', 'The issues where you pressed Support.', 'You supported “Nowhere to park in Baixa in the evening”.'],
+      ['Problemas que apoia', 'Os problemas em que clicou em «Apoiar».', 'Apoiou «Não há onde estacionar na Baixa à noite».'],
+      ['Problemas que você apoia', 'Os problemas em que você clicou em “Apoiar”.', 'Você apoiou “Sem lugar para estacionar na Baixa à noite”.']),
+    C('c09', 'profile', 'v4: (your vote) on each result. Only you can see it (D20).',
+      ['How you voted in past city votes', 'Whether you voted Agree or Disagree in votes that are over. Nobody else can see it.', 'You voted Agree on moving the flea market.'],
+      ['Como votou em votações anteriores', 'Se votou «Concordo» ou «Discordo» em votações que já terminaram. Mais ninguém pode ver.', 'Votou «Concordo» na mudança da feira de velharias.'],
+      ['Como você votou em votações anteriores', 'Se você votou “Concordo” ou “Discordo” em votações que já terminaram. Mais ninguém pode ver.', 'Você votou “Concordo” na mudança da feira de antiguidades.']),
+    C('c10', 'profile', 'v4: Posted by Sofia on the issue page.',
+      ['The name others see when you post', 'The name shown next to the issues you post.', '“Posted by Sofia”'],
+      ['O nome que os outros veem quando publica', 'O nome que aparece nos problemas que publica.', '«Publicado por Sofia»'],
+      ['O nome que os outros veem quando você publica', 'O nome que aparece nos problemas que você publica.', '“Publicado por Sofia”']),
+    C('c11', 'notifications', 'v4: the bell, New issue in Transport (D23).',
+      ['A new issue in one of your topics', 'A newly posted issue about a topic you chose.', 'Someone just posted a new Transport issue.'],
+      ['Um problema novo num dos seus temas', 'Um problema acabado de publicar sobre um tema que escolheu.', 'Alguém acabou de publicar um problema novo de Transportes.'],
+      ['Um problema novo em um dos seus temas', 'Um problema que acabou de ser publicado sobre um tema que você escolheu.', 'Alguém acabou de publicar um problema novo de Transportes.']),
+    C('c12', 'notifications', 'v4: everyone gets City vote open; supporters get nothing extra.',
+      ['An issue you support reached 50', 'An issue you support now has 50 supporters, so the city vote starts.', 'The bus issue you supported got its 50th supporter.'],
+      ['Um problema que apoia chegou aos 50', 'Um problema que apoia já tem 50 apoiantes, por isso começa a votação da cidade.', 'O problema do autocarro que apoiou teve o 50.º apoiante.'],
+      ['Um problema que você apoia chegou a 50', 'Um problema que você apoia já tem 50 apoiadores, então começa a votação da cidade.', 'O problema do ônibus que você apoiou ganhou o 50º apoiador.']),
+    C('c13', 'notifications', 'v4: only shown in the Closed tab, no notification (D22).',
+      ['Your issue expired before it reached 50', 'An issue you posted ran out of time before it got 50 supporters.', 'Your noise issue stopped at 22 of 50.'],
+      ['O seu problema expirou antes de chegar aos 50', 'Um problema que publicou ficou sem tempo antes de ter 50 apoiantes.', 'O seu problema do barulho ficou nos 22 de 50.'],
+      ['Seu problema expirou antes de chegar a 50', 'Um problema que você publicou ficou sem tempo antes de ter 50 apoiadores.', 'Seu problema do barulho parou em 22 de 50.']),
+    C('c14', 'notifications', 'v4: the bell, Result sent to SMTUC.',
+      ['The result of a city vote you took part in', 'How a vote you voted in ended.', 'The bus vote closed with 81% agree.'],
+      ['O resultado de uma votação em que participou', 'Como acabou uma votação em que votou.', 'A votação do autocarro fechou com 81% a concordar.'],
+      ['O resultado de uma votação em que você participou', 'Como terminou uma votação em que você votou.', 'A votação do ônibus fechou com 81% concordando.']),
+    C('c15', 'notifications', 'v4: the bell (SMTUC replied) and the result page (D21).',
+      ['Replies from SMTUC and the Câmara Municipal', 'Answers from the organisations that received a result.', 'SMTUC replies that they will add two buses in the morning.'],
+      ['Respostas dos SMTUC e da Câmara Municipal', 'Respostas das entidades que receberam um resultado.', 'Os SMTUC respondem que vão pôr mais dois autocarros de manhã.'],
+      ['Respostas dos SMTUC e da Câmara Municipal', 'Respostas das organizações que receberam um resultado.', 'Os SMTUC respondem que vão colocar mais dois ônibus de manhã.']),
+    C('c16', 'settings', 'v4: only in onboarding (D23).',
+      ['Choose the topics you care about', 'Picking the subjects you are interested in.', 'Transport and Noise, but not Events.'],
+      ['Escolher os temas do seu interesse', 'Escolher os assuntos que lhe interessam.', 'Transportes e Barulho, mas não Eventos.'],
+      ['Escolher os temas do seu interesse', 'Escolher os assuntos que interessam a você.', 'Transportes e Barulho, mas não Eventos.']),
+    C('c17', 'settings', 'Not in v4. The gear on Notifications is a placeholder.',
+      ['Pause alerts for a while', 'Making the app quiet for some time.', 'No alerts during exam week.'],
+      ['Pausar os alertas durante algum tempo', 'Pôr a aplicação em silêncio durante algum tempo.', 'Sem alertas na semana de exames.'],
+      ['Pausar os alertas por um tempo', 'Deixar o app em silêncio por um tempo.', 'Sem alertas na semana de provas.']),
+    C('c18', 'settings', 'Not in v4. The feed header says Coimbra.',
+      ['Switch to another city', 'Seeing the issues of a different city instead of Coimbra.', 'You move to Lisbon.'],
+      ['Mudar para outra cidade', 'Ver os problemas de outra cidade em vez de Coimbra.', 'Muda-se para Lisboa.'],
+      ['Mudar para outra cidade', 'Ver os problemas de outra cidade em vez de Coimbra.', 'Você se muda para Lisboa.']),
+    C('c19', 'settings', 'Not in v4. An easy one.',
+      ['Change the app’s language', 'Using the app in another language.', 'Portuguese instead of English.'],
+      ['Mudar o idioma da aplicação', 'Usar a aplicação noutra língua.', 'Português em vez de inglês.'],
+      ['Mudar o idioma do app', 'Usar o app em outro idioma.', 'Português em vez de inglês.']),
+    C('c20', 'settings', 'Not in v4.',
+      ['Delete your account', 'Removing your account and leaving the app for good.', 'You don’t want to use the app any more.'],
+      ['Apagar a sua conta', 'Remover a sua conta e deixar a aplicação de vez.', 'Já não quer usar a aplicação.'],
+      ['Excluir sua conta', 'Remover sua conta e sair do app de vez.', 'Você não quer mais usar o app.']),
+    C('c21', 'help', 'v4: the three steps in onboarding.',
+      ['How an issue gets to a city vote', 'The steps an issue goes through: posted, 50 supporters, city vote, result.', 'Why an issue needs 50 supporters.'],
+      ['Como um problema chega à votação da cidade', 'Os passos de um problema: publicado, 50 apoiantes, votação da cidade, resultado.', 'Porque é que um problema precisa de 50 apoiantes.'],
+      ['Como um problema chega à votação da cidade', 'As etapas de um problema: publicado, 50 apoiadores, votação da cidade, resultado.', 'Por que um problema precisa de 50 apoiadores.']),
+    C('c22', 'help', 'v4: Your vote is private, after voting (D20).',
+      ['Who can see how you voted', 'What other people can and can’t see about your vote.', 'Can your friends see that you voted Disagree?'],
+      ['Quem pode ver como votou', 'O que as outras pessoas podem e não podem ver sobre o seu voto.', 'Os seus amigos podem ver que votou «Discordo»?'],
+      ['Quem pode ver como você votou', 'O que as outras pessoas podem e não podem ver sobre o seu voto.', 'Seus amigos podem ver que você votou “Discordo”?']),
+    C('c23', 'help', 'v4: Sent to SMTUC or Câmara Municipal (D21).',
+      ['Which organisations receive the results', 'Who gets the result of each vote.', 'Transport results go to SMTUC; everything else goes to the Câmara Municipal.'],
+      ['Que entidades recebem os resultados', 'Quem recebe o resultado de cada votação.', 'Os resultados de Transportes vão para os SMTUC; o resto vai para a Câmara Municipal.'],
+      ['Quais organizações recebem os resultados', 'Quem recebe o resultado de cada votação.', 'Os resultados de Transportes vão para os SMTUC; o resto vai para a Câmara Municipal (a prefeitura).']),
+    C('c24', 'help', 'v4: the flag on the issue page (placeholder). Not sure is a likely answer.',
+      ['Report a fake or offensive issue', 'Telling the app that an issue is false, spam or rude.', 'Someone posts an insult as an issue.'],
+      ['Denunciar um problema falso ou ofensivo', 'Avisar que um problema é falso, spam ou ofensivo.', 'Alguém publica um insulto como se fosse um problema.'],
+      ['Denunciar um problema falso ou ofensivo', 'Avisar que um problema é falso, spam ou ofensivo.', 'Alguém publica um insulto como se fosse um problema.']),
+    C('c25', 'help', 'Not in v4.',
+      ['Send feedback about the app', 'Telling the team that made the app what works and what doesn’t.', '“The vote button is hard to find.”'],
+      ['Enviar a sua opinião sobre a aplicação', 'Dizer à equipa que fez a aplicação o que funciona e o que não funciona.', '«O botão de votar é difícil de encontrar.»'],
+      ['Enviar sua opinião sobre o app', 'Dizer para a equipe que fez o app o que funciona e o que não funciona.', '“O botão de votar é difícil de achar.”']),
+    C('c26', 'help', 'Not in v4. A trust detail for António.',
+      ['How often the city replies to results', 'Numbers that show whether SMTUC and the Câmara Municipal answer the results they get.', 'The Câmara answered 9 of its last 10 results.'],
+      ['Com que frequência a cidade responde aos resultados', 'Números que mostram se os SMTUC e a Câmara Municipal respondem aos resultados que recebem.', 'A Câmara respondeu a 9 dos últimos 10 resultados.'],
+      ['Com que frequência a cidade responde aos resultados', 'Números que mostram se os SMTUC e a Câmara Municipal respondem aos resultados que recebem.', 'A Câmara respondeu a 9 dos últimos 10 resultados.']),
   ],
-  options: { shuffle: true, showDescriptions: true, askQuestions: true },
+  options: { shuffle: true, showDescriptions: true, askQuestions: true, explanations: true, portuguese: true },
 };
 
-const APP_STEPS = [
-  'Someone posts a local problem, called an issue.',
-  'If 50 people support it in time, the whole city votes on it, privately.',
-  'The result goes straight to whoever can fix it, like SMTUC (the city buses) or the Câmara Municipal.',
+/* Words on the participant screens, in English, European Portuguese and
+   Brazilian Portuguese. Facilitator pages stay in English. Functions build
+   sentences around numbers or names; q is an element (a bold card name). */
+const LANGS = [
+  { id: 'en', name: 'English', short: 'EN' },
+  { id: 'pt-PT', name: 'Português (Portugal)', short: 'PT-PT' },
+  { id: 'pt-BR', name: 'Português (Brasil)', short: 'PT-BR' },
 ];
+const UI = {
+  en: {
+    language: 'Language',
+    eyebrow: 'Card sort',
+    title: 'Where would you look for it?',
+    lede: 'This takes about 10 minutes. Thank you for helping us.',
+    theApp: 'The app',
+    appIntro: 'Instant Democracy is an app for everyone in Coimbra.',
+    steps: [
+      'Someone posts a local problem, called an issue.',
+      'If 50 people support it in time, the whole city votes on it, privately.',
+      'The result goes straight to whoever can fix it, like SMTUC (the city buses) or the Câmara Municipal.',
+    ],
+    whatToDo: 'What to do',
+    task1: (n) => `You’ll get ${n} cards. Each card is something you can find or do in the app.`,
+    task2: 'Drag each card to the part of the app where you would look for it. You can also click a card, then click where it goes.',
+    taskHelp: 'If a card isn’t clear, press the ? on it to see what it means, with an example.',
+    task3: 'There are no right or wrong answers. We’re testing the app, not you.',
+    task4: (u) => `If you can’t decide, put the card in ${u}.`,
+    task5: 'You can move cards again until you press Done. Please think out loud while you sort.',
+    whereCards: 'Where cards can go:',
+    start: 'Start sorting',
+    fullscreen: 'Full screen',
+    exitFullscreen: 'Exit full screen',
+    nowChoose: (q) => ['Now choose where ', q, ' goes.'],
+    cancel: 'Cancel',
+    progress: (n, total) => [n, ` of ${total} sorted`],
+    progressLabel: 'Cards sorted',
+    instructions: 'Instructions',
+    done: 'Done',
+    sortEveryFirst: 'Sort every card first',
+    cards: 'Cards',
+    cardsToSort: 'Cards to sort',
+    left: (n) => `${n} left`,
+    putBack: 'Put back',
+    moveHere: 'Move here',
+    dropHere: 'Drop cards here',
+    allSorted: 'All cards are sorted. Look over your groups, then press Done.',
+    whatMeans: 'What does this card mean?',
+    forExample: 'For example:',
+    backToSorting: 'Back to sorting',
+    notSortedYet: 'not sorted yet',
+    inTray: (t) => `in ${t}`,
+    cardsCount: (n) => `${n} ${n === 1 ? 'card' : 'cards'}`,
+    movedTo: (label, tray, left) => `${label}: moved to ${tray}. ${left} left.`,
+    movedBack: (label, left) => `${label}: back with the cards. ${left} left.`,
+    picked: (label, n) => `Picked ${label}. Click a part of the app, or press 1 to ${n}.`,
+    almostDone: 'Almost done',
+    twoQuestions: 'Two quick questions',
+    hardest: 'Which cards were hardest to place?',
+    pickUpTo: (m) => `Pick up to ${m}, or none.`,
+    thatsMax: (m) => `That’s ${m}. Tap one again to remove it.`,
+    notSorted: 'Not sorted',
+    anythingElse: 'Anything else you want to tell us?',
+    optional: 'Optional',
+    finish: 'Finish',
+    backToCards: 'Back to the cards',
+    thanks: 'Thank you!',
+    handBack: 'That’s everything. Please hand the laptop back.',
+  },
+  'pt-PT': {
+    language: 'Idioma',
+    eyebrow: 'Ordenação de cartões',
+    title: 'Onde procuraria isto?',
+    lede: 'Demora cerca de 10 minutos. Obrigado pela sua ajuda.',
+    theApp: 'A aplicação',
+    appIntro: 'A Instant Democracy é uma aplicação para todas as pessoas de Coimbra.',
+    steps: [
+      'Alguém publica um problema local.',
+      'Se 50 pessoas o apoiarem a tempo, toda a cidade vota sobre ele, com voto secreto.',
+      'O resultado vai diretamente para quem o pode resolver, como os SMTUC (os autocarros da cidade) ou a Câmara Municipal.',
+    ],
+    whatToDo: 'O que fazer',
+    task1: (n) => `Vai receber ${n} cartões. Cada cartão é algo que pode encontrar ou fazer na aplicação.`,
+    task2: 'Arraste cada cartão para a parte da aplicação onde o procuraria. Também pode clicar num cartão e depois clicar no sítio para onde vai.',
+    taskHelp: 'Se um cartão não for claro, clique no ? do cartão para ver o que significa, com um exemplo.',
+    task3: 'Não há respostas certas nem erradas. Estamos a testar a aplicação, não a si.',
+    task4: (u) => `Se não conseguir decidir, ponha o cartão em «${u}».`,
+    task5: 'Pode mudar os cartões de sítio até clicar em Concluir. Por favor, pense em voz alta enquanto os ordena.',
+    whereCards: 'Onde os cartões podem ficar:',
+    start: 'Começar',
+    fullscreen: 'Ecrã inteiro',
+    exitFullscreen: 'Sair do ecrã inteiro',
+    nowChoose: (q) => ['Agora escolha onde fica ', q, '.'],
+    cancel: 'Cancelar',
+    progress: (n, total) => [n, ` de ${total} colocados`],
+    progressLabel: 'Cartões colocados',
+    instructions: 'Instruções',
+    done: 'Concluir',
+    sortEveryFirst: 'Coloque todos os cartões primeiro',
+    cards: 'Cartões',
+    cardsToSort: 'Cartões por colocar',
+    left: (n) => (n === 1 ? 'falta 1' : `faltam ${n}`),
+    putBack: 'Devolver',
+    moveHere: 'Pôr aqui',
+    dropHere: 'Largue os cartões aqui',
+    allSorted: 'Todos os cartões estão colocados. Reveja os grupos e depois clique em Concluir.',
+    whatMeans: 'O que significa este cartão?',
+    forExample: 'Por exemplo:',
+    backToSorting: 'Voltar aos cartões',
+    notSortedYet: 'ainda não colocado',
+    inTray: (t) => `em ${t}`,
+    cardsCount: (n) => `${n} ${n === 1 ? 'cartão' : 'cartões'}`,
+    movedTo: (label, tray, left) => `${label}: movido para ${tray}. Faltam ${left}.`,
+    movedBack: (label, left) => `${label}: voltou para os cartões. Faltam ${left}.`,
+    picked: (label, n) => `Escolheu ${label}. Clique numa parte da aplicação, ou carregue numa tecla de 1 a ${n}.`,
+    almostDone: 'Quase pronto',
+    twoQuestions: 'Duas perguntas rápidas',
+    hardest: 'Que cartões foram mais difíceis de colocar?',
+    pickUpTo: (m) => `Escolha até ${m}, ou nenhum.`,
+    thatsMax: (m) => `Já escolheu ${m}. Toque num deles outra vez para o retirar.`,
+    notSorted: 'Não colocados',
+    anythingElse: 'Quer dizer-nos mais alguma coisa?',
+    optional: 'Opcional',
+    finish: 'Terminar',
+    backToCards: 'Voltar aos cartões',
+    thanks: 'Obrigado!',
+    handBack: 'É tudo. Por favor, devolva o computador.',
+  },
+  'pt-BR': {
+    language: 'Idioma',
+    eyebrow: 'Ordenação de cartões',
+    title: 'Onde você procuraria isso?',
+    lede: 'Leva cerca de 10 minutos. Obrigado pela sua ajuda.',
+    theApp: 'O app',
+    appIntro: 'O Instant Democracy é um app para todas as pessoas de Coimbra.',
+    steps: [
+      'Alguém publica um problema local.',
+      'Se 50 pessoas apoiarem a tempo, a cidade inteira vota sobre ele, com voto secreto.',
+      'O resultado vai direto para quem pode resolver, como os SMTUC (os ônibus da cidade) ou a Câmara Municipal (a prefeitura).',
+    ],
+    whatToDo: 'O que fazer',
+    task1: (n) => `Você vai receber ${n} cartões. Cada cartão é algo que você pode encontrar ou fazer no app.`,
+    task2: 'Arraste cada cartão para a parte do app onde você o procuraria. Você também pode clicar em um cartão e depois clicar onde ele deve ficar.',
+    taskHelp: 'Se um cartão não estiver claro, clique no ? do cartão para ver o que ele significa, com um exemplo.',
+    task3: 'Não há respostas certas ou erradas. Estamos testando o app, não você.',
+    task4: (u) => `Se não conseguir decidir, coloque o cartão em “${u}”.`,
+    task5: 'Você pode mudar os cartões de lugar até clicar em Concluir. Por favor, pense em voz alta enquanto organiza.',
+    whereCards: 'Onde os cartões podem ficar:',
+    start: 'Começar',
+    fullscreen: 'Tela cheia',
+    exitFullscreen: 'Sair da tela cheia',
+    nowChoose: (q) => ['Agora escolha onde fica ', q, '.'],
+    cancel: 'Cancelar',
+    progress: (n, total) => [n, ` de ${total} colocados`],
+    progressLabel: 'Cartões colocados',
+    instructions: 'Instruções',
+    done: 'Concluir',
+    sortEveryFirst: 'Coloque todos os cartões primeiro',
+    cards: 'Cartões',
+    cardsToSort: 'Cartões para colocar',
+    left: (n) => (n === 1 ? 'falta 1' : `faltam ${n}`),
+    putBack: 'Devolver',
+    moveHere: 'Colocar aqui',
+    dropHere: 'Solte os cartões aqui',
+    allSorted: 'Todos os cartões foram colocados. Revise os grupos e depois clique em Concluir.',
+    whatMeans: 'O que significa este cartão?',
+    forExample: 'Por exemplo:',
+    backToSorting: 'Voltar aos cartões',
+    notSortedYet: 'ainda não colocado',
+    inTray: (t) => `em ${t}`,
+    cardsCount: (n) => `${n} ${n === 1 ? 'cartão' : 'cartões'}`,
+    movedTo: (label, tray, left) => `${label}: movido para ${tray}. Faltam ${left}.`,
+    movedBack: (label, left) => `${label}: voltou para os cartões. Faltam ${left}.`,
+    picked: (label, n) => `Você escolheu ${label}. Clique em uma parte do app, ou aperte uma tecla de 1 a ${n}.`,
+    almostDone: 'Quase pronto',
+    twoQuestions: 'Duas perguntas rápidas',
+    hardest: 'Quais cartões foram mais difíceis de colocar?',
+    pickUpTo: (m) => `Escolha até ${m}, ou nenhum.`,
+    thatsMax: (m) => `Você já escolheu ${m}. Toque em um deles de novo para tirar.`,
+    notSorted: 'Não colocados',
+    anythingElse: 'Quer nos dizer mais alguma coisa?',
+    optional: 'Opcional',
+    finish: 'Terminar',
+    backToCards: 'Voltar aos cartões',
+    thanks: 'Obrigado!',
+    handBack: 'É tudo. Por favor, devolva o computador.',
+  },
+};
 const MAX_HARD = 3;
 
 /* =====================================================================
@@ -446,6 +767,7 @@ const SVG = {
   laptop: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19h20"/></svg>',
   alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>',
   info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg>',
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18a14 14 0 0 1 0-18Z"/></svg>',
   chevron: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
 };
 function icon(name) {
@@ -528,20 +850,54 @@ const store = {
 
 function getConfig() { return normalizeConfig(store.config); }
 
+const str = (v) => (typeof v === 'string' ? v : '');
+function normTr(tr, fields) {
+  if (!tr || typeof tr !== 'object') return null;
+  const out = {};
+  for (const l of ['pt-PT', 'pt-BR']) {
+    const t = tr[l];
+    if (t && typeof t === 'object') { out[l] = {}; for (const f of fields) out[l][f] = str(t[f]); }
+  }
+  return out;
+}
+/* Cards saved before explanations and translations existed get the default
+   ones, as long as their English text is still the original. */
 function normalizeConfig(c) {
   const d = DEFAULT_CONFIG;
   if (!c || !Array.isArray(c.cards) || !Array.isArray(c.categories)) return clone(d);
+  const defCat = Object.fromEntries(d.categories.map((x) => [x.id, x]));
+  const defCard = Object.fromEntries(d.cards.map((x) => [x.id, x]));
   const cats = c.categories
     .filter((x) => x && x.id && typeof x.name === 'string')
-    .map((x) => ({ id: String(x.id), name: x.name, description: typeof x.description === 'string' ? x.description : '' }));
+    .map((x) => {
+      const dc = defCat[x.id];
+      const same = !!dc && dc.name === x.name;
+      return { id: String(x.id), name: x.name, description: str(x.description), tr: normTr(x.tr, ['name', 'description']) || (same ? clone(dc.tr) : {}) };
+    });
   const cards = c.cards
     .filter((x) => x && x.id && typeof x.label === 'string')
-    .map((x) => ({ id: String(x.id), label: x.label, expected: typeof x.expected === 'string' ? x.expected : '', note: typeof x.note === 'string' ? x.note : '' }));
+    .map((x) => {
+      const dc = defCard[x.id];
+      const same = !!dc && dc.label === x.label;
+      return {
+        id: String(x.id), label: x.label, expected: str(x.expected), note: str(x.note),
+        explain: typeof x.explain === 'string' ? x.explain : same ? dc.explain : '',
+        example: typeof x.example === 'string' ? x.example : same ? dc.example : '',
+        tr: normTr(x.tr, ['label', 'explain', 'example']) || (same ? clone(dc.tr) : {}),
+      };
+    });
   if (cats.length < 1 || cards.length < 1) return clone(d);
+  const u = c.unsure && typeof c.unsure === 'object' ? c.unsure : {};
+  const unsure = {
+    enabled: u.enabled !== false,
+    name: str(u.name).trim() ? u.name : d.unsure.name,
+    description: typeof u.description === 'string' ? u.description : d.unsure.description,
+  };
+  unsure.tr = normTr(u.tr, ['name', 'description']) || (unsure.name === d.unsure.name ? clone(d.unsure.tr) : {});
   return {
     title: typeof c.title === 'string' && c.title.trim() ? c.title : d.title,
     categories: cats,
-    unsure: { ...d.unsure, ...(c.unsure && typeof c.unsure === 'object' ? c.unsure : {}) },
+    unsure,
     cards,
     options: { ...d.options, ...(c.options && typeof c.options === 'object' ? c.options : {}) },
     updatedAt: c.updatedAt || null,
@@ -716,6 +1072,7 @@ const app = {
   current: null,        // the session being run
   resumable: null,      // an unfinished session found in this browser
   selected: null,       // a card picked with a click or Enter, waiting for a place
+  explain: null,        // the card whose explanation is open
   justPlaced: null,
   focusId: null,
   saveState: '',
@@ -735,6 +1092,7 @@ function render() {
   root.querySelectorAll('[data-scroll]').forEach((el) => { scrolls[el.dataset.scroll] = el.scrollTop; });
 
   const view = VIEWS[app.view] || VIEWS.start;
+  document.documentElement.lang = (PARTICIPANT_VIEWS.has(app.view) && app.current && app.current.lang) || 'en';
   root.className = 'v-' + app.view + (app.view === 'sort' && app.selected ? ' picking' : '');
   root.replaceChildren(view());
 
@@ -845,10 +1203,17 @@ function createSession(code, practice) {
     startedAt: null,
     sortedAt: null,
     finishedAt: null,
-    cards: cfg.cards.map((c) => ({ id: c.id, label: c.label, expected: c.expected || '' })),
-    categories: cfg.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '' })),
-    unsure: cfg.unsure.enabled ? { name: cfg.unsure.name || 'Not sure', description: cfg.unsure.description || '' } : null,
-    options: { showDescriptions: !!cfg.options.showDescriptions, askQuestions: !!cfg.options.askQuestions },
+    // A full copy of the texts, in every language, so the participant can switch language mid-sort.
+    cards: cfg.cards.map((c) => ({ id: c.id, label: c.label, expected: c.expected || '', explain: c.explain || '', example: c.example || '', tr: c.tr || {} })),
+    categories: cfg.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '', tr: c.tr || {} })),
+    unsure: cfg.unsure.enabled ? { name: cfg.unsure.name || 'Not sure', description: cfg.unsure.description || '', tr: cfg.unsure.tr || {} } : null,
+    options: {
+      showDescriptions: !!cfg.options.showDescriptions, askQuestions: !!cfg.options.askQuestions,
+      explanations: cfg.options.explanations !== false, portuguese: cfg.options.portuguese !== false,
+    },
+    lang: 'en',
+    langs: ['en'],
+    explained: {},
     order: cfg.options.shuffle ? shuffle(ids) : ids,
     placements: {},
     placedAt: {},
@@ -861,9 +1226,64 @@ function createSession(code, practice) {
   };
 }
 function trays(s) {
-  const list = s.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '' }));
-  if (s.unsure) list.push({ id: UNSURE, name: s.unsure.name || 'Not sure', description: s.unsure.description || '', unsure: true });
+  const list = s.categories.map((c) => ({ id: c.id, name: c.name, description: c.description || '', tr: c.tr || {} }));
+  if (s.unsure) list.push({ id: UNSURE, name: s.unsure.name || 'Not sure', description: s.unsure.description || '', tr: s.unsure.tr || {}, unsure: true });
   return list;
+}
+
+/* ---------- Language of the participant screens ---------- */
+function lang() { return (app.current && app.current.lang) || 'en'; }
+/** A card's or part's text in the participant's language, or English if there's no translation. */
+function tx(obj, field) {
+  const l = lang();
+  if (l !== 'en' && obj && obj.tr && obj.tr[l] && obj.tr[l][field]) return obj.tr[l][field];
+  return (obj && obj[field]) || '';
+}
+function ui(key, ...args) {
+  const d = UI[lang()] || UI.en;
+  const v = key in d ? d[key] : UI.en[key];
+  return typeof v === 'function' ? v(...args) : v;
+}
+function quote(text) { return lang() === 'pt-PT' ? '«' + text + '»' : '“' + text + '”'; }
+function offersPortuguese(s) { return !!(s && s.options && s.options.portuguese); }
+function showsExplanations(s) { return !(s && s.options && s.options.explanations === false); }
+function langName(id) { const l = LANGS.find((x) => x.id === id); return l ? l.name : 'English'; }
+function setLang(id) {
+  const s = app.current;
+  if (!s || !LANGS.some((l) => l.id === id) || s.lang === id) return;
+  s.lang = id;
+  s.langs = [...new Set([...(s.langs || ['en']), id])];
+  persistCurrent();
+  app.focusId = document.activeElement && document.activeElement.id;
+  render();
+}
+/** English, Português (Portugal), Português (Brasil): buttons on the intro, a menu while sorting. */
+function langSwitch(compact) {
+  const s = app.current;
+  if (!offersPortuguese(s)) return null;
+  const cur = lang();
+  if (compact) {
+    return h('label', { class: 'lang-select' },
+      h('span', { class: 'sr-only' }, 'Language / Idioma'),
+      h('select', { id: 'lang-select', onchange: (e) => setLang(e.target.value) },
+        LANGS.map((l) => h('option', { value: l.id, lang: l.id, selected: l.id === cur }, l.name))));
+  }
+  return h('div', { class: 'lang-row' },
+    h('span', { class: 'lang-label' }, 'Language / Idioma'),
+    h('div', { class: 'segmented lang', role: 'group', 'aria-label': 'Language / Idioma' },
+      LANGS.map((l) => h('button', { type: 'button', id: 'lang-' + l.id, lang: l.id, 'aria-pressed': l.id === cur ? 'true' : 'false', onclick: () => setLang(l.id) }, l.name))));
+}
+function toggleExplain(id) {
+  const s = app.current;
+  if (app.explain === id) app.explain = null;
+  else {
+    app.explain = id;
+    s.explained = s.explained || {};
+    s.explained[id] = (s.explained[id] || 0) + 1; // a card that's often opened may need clearer words
+    persistCurrent();
+  }
+  app.focusId = 'help-' + id;
+  render();
 }
 function cardMap(s) { return Object.fromEntries(s.cards.map((c) => [c.id, c])); }
 function persistCurrent() { if (app.current) ls.set(LS.current, app.current); }
@@ -925,8 +1345,8 @@ function moveCard(id, to, how) {
   persistCurrent();
   const left = s.order.filter((x) => !s.placements[x]);
   const where = to ? trays(s).find((t) => t.id === to) : null;
-  const label = cardMap(s)[id].label;
-  announce(`${label}: ${where ? 'moved to ' + where.name : 'back with the cards'}. ${left.length} ${plural(left.length, 'card', 'cards')} left.`);
+  const label = tx(cardMap(s)[id], 'label');
+  announce(where ? ui('movedTo', label, tx(where, 'name'), left.length) : ui('movedBack', label, left.length));
   if (how === 'keys') {
     app.focusId = left.length ? 'card-' + left[0] : 'done-btn';
   }
@@ -936,7 +1356,7 @@ function revealJustPlaced() {
   const id = app.justPlaced;
   if (!id) return;
   app.justPlaced = null;
-  const el = document.getElementById('card-' + id);
+  const el = document.getElementById('cardbox-' + id);
   if (!el) return;
   const box = el.closest('.scroll');
   if (box) {
@@ -948,10 +1368,7 @@ function toggleSelect(id) {
   app.selected = app.selected === id ? null : id;
   app.focusId = 'card-' + id;
   render();
-  if (app.selected) {
-    const n = trays(app.current).length;
-    announce(`Picked ${cardMap(app.current)[id].label}. Click a part of the app, or press 1 to ${n}.`);
-  }
+  if (app.selected) announce(ui('picked', tx(cardMap(app.current)[id], 'label'), trays(app.current).length));
 }
 function clearSelection() {
   if (!app.selected) return;
@@ -1038,6 +1455,7 @@ let swallowClick = false;
 function onCardPointerDown(e) {
   if (drag || dialogOpen()) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
+  if (e.target && e.target.closest && e.target.closest('.card-help')) return; // the ? is a button, not a handle
   const el = e.currentTarget;
   drag = {
     id: el.dataset.card, el, pid: e.pointerId, type: e.pointerType,
@@ -1080,7 +1498,7 @@ function startDrag() {
   if (app.selected) { // drop the click selection first
     app.selected = null;
     render();
-    drag.el = document.getElementById('card-' + drag.id);
+    drag.el = document.getElementById('cardbox-' + drag.id);
     if (!drag.el) { teardownDrag(); return; }
   }
   const r = drag.el.getBoundingClientRect();
@@ -1194,6 +1612,13 @@ document.addEventListener('keydown', () => { swallowClick = false; }, true);
 function onSortKey(e) {
   if (app.view !== 'sort' || dialogOpen() || drag) return;
   if (e.key === 'Escape' && app.selected) { e.preventDefault(); clearSelection(); return; }
+  if (e.key === 'Escape' && app.explain) {
+    e.preventDefault();
+    app.focusId = 'help-' + app.explain;
+    app.explain = null;
+    render();
+    return;
+  }
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -1343,56 +1768,80 @@ function fullscreenButton() {
       } catch (e) { toast('Full screen isn’t available here'); }
       render();
     },
-  }, icon('expand'), on ? 'Exit full screen' : 'Full screen');
+  }, icon('expand'), on ? ui('exitFullscreen') : ui('fullscreen'));
 }
 
 function taskBullets(s) {
-  const n = s.order.length;
+  const unsure = trays(s).find((t) => t.unsure);
+  const anyHelp = showsExplanations(s) && s.cards.some((c) => c.explain || c.example);
   return h('ul', { class: 'bullets' },
-    h('li', null, `You’ll get ${n} cards. Each card is something you can find or do in the app.`),
-    h('li', null, 'Drag each card to the part of the app where you would look for it. You can also click a card, then click where it goes.'),
-    h('li', null, 'There are no right or wrong answers. We’re testing the app, not you.'),
-    s.unsure ? h('li', null, `If you can’t decide, put the card in ${s.unsure.name}.`) : null,
-    h('li', null, 'You can move cards again until you press Done. Please think out loud while you sort.'));
+    h('li', null, ui('task1', s.order.length)),
+    h('li', null, ui('task2')),
+    anyHelp ? h('li', null, ui('taskHelp')) : null,
+    h('li', null, ui('task3')),
+    unsure ? h('li', null, ui('task4', tx(unsure, 'name'))) : null,
+    h('li', null, ui('task5')));
 }
 
 function viewIntro() {
   const s = app.current;
   return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    langSwitch(false),
     h('header', { class: 'head' },
-      eyebrow('Card sort', 'Instant Democracy'),
-      h('h1', { class: 'title' }, 'Where would you look for it?'),
-      h('p', { class: 'lede' }, 'This takes about 10 minutes. Thank you for helping us.')),
+      eyebrow(ui('eyebrow'), 'Instant Democracy'),
+      h('h1', { class: 'title' }, ui('title')),
+      h('p', { class: 'lede' }, ui('lede'))),
     h('section', { class: 'panel', 'aria-labelledby': 'about-title' },
-      h('h2', { class: 'section-title', id: 'about-title' }, 'The app'),
-      h('p', { style: { fontSize: '17px' } }, 'Instant Democracy is an app for everyone in Coimbra.'),
-      h('ol', { class: 'steps' }, APP_STEPS.map((t) => h('li', null, t)))),
+      h('h2', { class: 'section-title', id: 'about-title' }, ui('theApp')),
+      h('p', { style: { fontSize: '17px' } }, ui('appIntro')),
+      h('ol', { class: 'steps' }, ui('steps').map((t) => h('li', null, t)))),
     h('section', { class: 'section', 'aria-labelledby': 'task-title' },
-      h('h2', { class: 'section-title', id: 'task-title' }, 'What to do'),
+      h('h2', { class: 'section-title', id: 'task-title' }, ui('whatToDo')),
       taskBullets(s),
-      h('p', { class: 'muted', style: { marginTop: '6px' } }, 'Where cards can go:'),
-      h('div', { class: 'parts' }, trays(s).map((t) => h('span', { class: 'part' + (t.unsure ? ' unsure' : '') }, t.name)))),
+      h('p', { class: 'muted', style: { marginTop: '6px' } }, ui('whereCards')),
+      h('div', { class: 'parts' }, trays(s).map((t) => h('span', { class: 'part' + (t.unsure ? ' unsure' : '') }, tx(t, 'name'))))),
     h('div', { class: 'row' },
-      h('button', { class: 'btn btn-primary', type: 'button', id: 'begin-btn', onclick: beginSorting }, 'Start sorting', icon('arrow')),
+      h('button', { class: 'btn btn-primary', type: 'button', id: 'begin-btn', onclick: beginSorting }, ui('start'), icon('arrow')),
       fullscreenButton(),
-      h('button', { class: 'btn btn-quiet btn-sm', type: 'button', style: { marginLeft: 'auto' }, onclick: () => confirmDialog('Go back to the start?', `Nothing has been saved for ${s.code} yet.`, 'Go back', discardSession) }, 'Facilitator: go back')),
+      h('button', { class: 'btn btn-quiet btn-sm', type: 'button', lang: 'en', style: { marginLeft: 'auto' }, onclick: () => confirmDialog('Go back to the start?', `Nothing has been saved for ${s.code} yet.`, 'Go back', discardSession) }, 'Facilitator: go back')),
   ));
 }
 
+/* A card: the card itself is a button (drag it, or click to pick it); the ?
+   next to it opens a short explanation with an example, inside the card. */
 function cardButton(card, where, trayName) {
+  const s = app.current;
   const selected = app.selected === card.id;
-  const b = h('button', {
-    type: 'button',
-    id: 'card-' + card.id,
-    class: 'card' + (selected ? ' is-selected' : '') + (app.justPlaced === card.id ? ' just-placed' : ''),
+  const open = app.explain === card.id;
+  const label = tx(card, 'label');
+  const explain = tx(card, 'explain');
+  const example = tx(card, 'example');
+  const hasHelp = showsExplanations(s) && !!(explain || example);
+  const box = h('div', {
+    id: 'cardbox-' + card.id,
+    class: 'card' + (selected ? ' is-selected' : '') + (app.justPlaced === card.id ? ' just-placed' : '') + (open && hasHelp ? ' is-open' : ''),
     'data-card': card.id,
-    'aria-pressed': selected ? 'true' : 'false',
-    'aria-label': card.label + (where === 'deck' ? ', not sorted yet' : ', in ' + trayName),
-  }, h('span', { class: 'grip', 'aria-hidden': 'true' }, icon('grip')), h('span', { class: 'card-text' }, card.label));
-  b.addEventListener('pointerdown', onCardPointerDown);
-  b.addEventListener('click', (e) => { e.stopPropagation(); toggleSelect(card.id); });
-  b.addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
-  return b;
+  },
+    h('button', {
+      type: 'button', class: 'card-main', id: 'card-' + card.id,
+      'aria-pressed': selected ? 'true' : 'false',
+      'aria-label': label + ', ' + (where === 'deck' ? ui('notSortedYet') : ui('inTray', trayName)),
+    }, h('span', { class: 'grip', 'aria-hidden': 'true' }, icon('grip')), h('span', { class: 'card-text' }, label)),
+    hasHelp ? h('button', {
+      type: 'button', class: 'card-help', id: 'help-' + card.id,
+      'aria-expanded': open ? 'true' : 'false', 'aria-controls': open ? 'explain-' + card.id : null,
+      'aria-label': ui('whatMeans'), title: ui('whatMeans'),
+    }, '?') : null,
+    hasHelp && open ? h('div', { class: 'card-explain', id: 'explain-' + card.id },
+      explain ? h('p', null, explain) : null,
+      example ? h('p', { class: 'card-example' }, h('b', null, ui('forExample')), ' ', example) : null) : null);
+  box.addEventListener('pointerdown', onCardPointerDown);
+  box.addEventListener('contextmenu', (e) => { if (drag) e.preventDefault(); });
+  box.addEventListener('click', (e) => e.stopPropagation()); // reading a card never places a picked one
+  box.querySelector('.card-main').addEventListener('click', () => toggleSelect(card.id));
+  const help = box.querySelector('.card-help');
+  if (help) help.addEventListener('click', () => toggleExplain(card.id));
+  return box;
 }
 
 function viewSort() {
@@ -1412,47 +1861,54 @@ function viewSort() {
   const top = h('header', { class: 'sort-top' },
     picked
       ? h('p', { class: 'pick-hint' },
-          h('span', null, 'Now choose where ', h('strong', null, '“' + picked.label + '”'), ' goes.'),
-          h('button', { class: 'link-btn', type: 'button', onclick: clearSelection }, 'Cancel'))
-      : h('h1', { class: 'sort-q' }, 'Where would you look for it?'),
+          h('span', null, ui('nowChoose', h('strong', null, quote(tx(picked, 'label'))))),
+          h('button', { class: 'link-btn', type: 'button', onclick: clearSelection }, ui('cancel')))
+      : h('h1', { class: 'sort-q' }, ui('title')),
     h('div', { class: 'progress' },
-      h('p', { class: 'progress-text' }, h('strong', null, String(sortedCount)), ` of ${total} sorted`),
-      h('div', { class: 'bar', role: 'progressbar', 'aria-label': 'Cards sorted', 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(sortedCount) },
+      h('p', { class: 'progress-text' }, ui('progress', h('strong', null, String(sortedCount)), total)),
+      h('div', { class: 'bar', role: 'progressbar', 'aria-label': ui('progressLabel'), 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(sortedCount) },
         h('span', { style: { width: (total ? (sortedCount / total) * 100 : 0) + '%' } }))),
     h('div', { class: 'top-actions' },
-      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: showInstructions }, 'Instructions'),
-      h('button', { class: 'btn btn-primary btn-sm', type: 'button', id: 'done-btn', disabled: unsorted.length > 0, onclick: () => finishSorting(false), title: unsorted.length ? 'Sort every card first' : null }, 'Done'),
+      langSwitch(true),
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: showInstructions }, ui('instructions')),
+      h('button', { class: 'btn btn-primary btn-sm', type: 'button', id: 'done-btn', disabled: unsorted.length > 0, onclick: () => finishSorting(false), title: unsorted.length ? ui('sortEveryFirst') : null }, ui('done')),
       h('button', { class: 'btn-icon', type: 'button', 'aria-label': 'Facilitator options', onclick: showFacilitatorMenu }, icon('more'))));
 
   const deck = h('section', {
-    class: 'deck' + (pickedPlaced ? ' can-return' : ''), 'data-drop': 'deck', 'aria-label': 'Cards to sort',
+    class: 'deck' + (pickedPlaced ? ' can-return' : ''), 'data-drop': 'deck', 'aria-label': ui('cardsToSort'),
     onclick: () => { if (app.selected && s.placements[app.selected]) placeSelected('deck', 'click'); },
   },
     h('header', { class: 'deck-head' },
-      h('h2', null, 'Cards'),
-      pickedPlaced ? h('button', { class: 'btn-move', type: 'button', onclick: (e) => { e.stopPropagation(); placeSelected('deck', 'click'); } }, 'Put back', h('kbd', null, '0')) : h('span', { class: 'pill' }, `${unsorted.length} left`)),
+      h('h2', null, ui('cards')),
+      pickedPlaced ? h('button', { class: 'btn-move', type: 'button', onclick: (e) => { e.stopPropagation(); placeSelected('deck', 'click'); } }, ui('putBack'), h('kbd', null, '0')) : h('span', { class: 'pill' }, ui('left', unsorted.length))),
     h('div', { class: 'deck-list scroll', 'data-scroll': 'deck' },
       unsorted.length
         ? unsorted.map((id) => cardButton(cards[id], 'deck'))
         : h('div', { class: 'deck-empty' },
-            h('p', null, 'All cards are sorted. Look over your groups, then press Done.'),
-            h('button', { class: 'btn btn-primary btn-sm', type: 'button', style: { marginTop: '14px' }, onclick: (e) => { e.stopPropagation(); finishSorting(false); } }, 'Done'))));
+            h('p', null, ui('allSorted')),
+            h('button', { class: 'btn btn-primary btn-sm', type: 'button', style: { marginTop: '14px' }, onclick: (e) => { e.stopPropagation(); finishSorting(false); } }, ui('done')))));
 
+  const translated = lang() !== 'en';
   const board = h('div', { class: 'board', style: { '--cols': String(cols), '--rows': String(rows) } },
     list.map((t, i) => {
       const ids = s.order.filter((id) => s.placements[id] === t.id)
         .sort((a, b) => (s.placedAt[b] || 0) - (s.placedAt[a] || 0)); // newest on top, always in view
+      const name = tx(t, 'name');
       return h('section', {
-        class: 'tray' + (t.unsure ? ' tray-unsure' : ''), 'data-drop': t.id, 'aria-label': `${t.name}, ${ids.length} ${plural(ids.length, 'card', 'cards')}`,
+        class: 'tray' + (t.unsure ? ' tray-unsure' : ''), 'data-drop': t.id, 'aria-label': `${name}, ${ui('cardsCount', ids.length)}`,
         onclick: () => { if (app.selected) placeSelected(t.id, 'click'); },
       },
         h('header', { class: 'tray-head' },
-          h('div', { class: 'tray-title' }, h('h3', null, t.name), showDesc && t.description ? h('p', null, t.description) : null),
+          h('div', { class: 'tray-title' },
+            // In Portuguese, the English name stays visible in small type: the
+            // app itself is in English, and the facilitator can follow along.
+            h('h3', null, name, translated && name !== t.name ? [' ', h('span', { class: 'tray-en', lang: 'en' }, t.name)] : null),
+            showDesc && t.description ? h('p', null, tx(t, 'description')) : null),
           picked && s.placements[picked.id] !== t.id
-            ? h('button', { class: 'btn-move', type: 'button', onclick: (e) => { e.stopPropagation(); placeSelected(t.id, 'click'); } }, 'Move here', i < 9 ? h('kbd', null, String(i + 1)) : null)
+            ? h('button', { class: 'btn-move', type: 'button', onclick: (e) => { e.stopPropagation(); placeSelected(t.id, 'click'); } }, ui('moveHere'), i < 9 ? h('kbd', null, String(i + 1)) : null)
             : h('span', { class: 'count', 'aria-hidden': 'true' }, String(ids.length))),
         h('div', { class: 'tray-body scroll', 'data-scroll': 'tray-' + t.id },
-          ids.length ? ids.map((id) => cardButton(cards[id], t.id, t.name)) : h('p', { class: 'tray-empty' }, 'Drop cards here')));
+          ids.length ? ids.map((id) => cardButton(cards[id], t.id, name)) : h('p', { class: 'tray-empty' }, ui('dropHere'))));
     }));
 
   return h('div', { class: 'sort' }, top, h('div', { class: 'sort-main' }, deck, board));
@@ -1460,10 +1916,10 @@ function viewSort() {
 
 function showInstructions() {
   const s = app.current;
-  openDialog('Instructions', h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
-    h('p', null, 'Instant Democracy is an app for everyone in Coimbra.'),
-    h('ol', { class: 'steps' }, APP_STEPS.map((t) => h('li', { style: { fontSize: '16px' } }, t))),
-    taskBullets(s)), [{ label: 'Back to sorting', primary: true }]);
+  openDialog(ui('instructions'), h('div', { style: { display: 'flex', flexDirection: 'column', gap: '12px' } },
+    h('p', null, ui('appIntro')),
+    h('ol', { class: 'steps' }, ui('steps').map((t) => h('li', { style: { fontSize: '16px' } }, t))),
+    taskBullets(s)), [{ label: ui('backToSorting'), primary: true }]);
 }
 function showFacilitatorMenu() {
   const s = app.current;
@@ -1503,30 +1959,31 @@ function viewQuestions() {
   };
   return h('div', { class: 'wrap' }, h('main', { class: 'page' },
     h('header', { class: 'head' },
-      eyebrow('Card sort', 'Almost done'),
-      h('h1', { class: 'title' }, 'Two quick questions')),
+      eyebrow(ui('eyebrow'), ui('almostDone')),
+      h('h1', { class: 'title' }, ui('twoQuestions'))),
     h('section', { class: 'section', 'aria-labelledby': 'q1' },
       h('div', null,
-        h('h2', { class: 'section-title', id: 'q1' }, 'Which cards were hardest to place?'),
-        h('p', { class: 'section-sub' }, full ? `That’s ${MAX_HARD}. Tap one again to remove it.` : `Pick up to ${MAX_HARD}, or none.`)),
+        h('h2', { class: 'section-title', id: 'q1' }, ui('hardest')),
+        h('p', { class: 'section-sub' }, full ? ui('thatsMax', MAX_HARD) : ui('pickUpTo', MAX_HARD))),
       // Grouped the way they sorted them, so a card is easy to find again.
-      [...trays(s), { id: null, name: 'Not sorted' }].map((t) => {
+      [...trays(s), { id: null, name: ui('notSorted') }].map((t) => {
         const ids = s.order.filter((id) => (s.placements[id] || null) === t.id);
         if (!ids.length) return null;
-        return h('div', { class: 'chip-group', role: 'group', 'aria-label': t.name },
-          h('p', { class: 'chip-group-name' }, t.name),
+        const name = t.id ? tx(t, 'name') : t.name;
+        return h('div', { class: 'chip-group', role: 'group', 'aria-label': name },
+          h('p', { class: 'chip-group-name' }, name),
           h('div', { class: 'chips' }, ids.map((id) => {
             const on = chosen.has(id);
             return h('button', { type: 'button', id: 'hard-' + id, class: 'chip' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false', disabled: !on && full, onclick: () => toggle(id) },
-              on ? icon('check') : null, cards[id].label);
+              on ? icon('check') : null, tx(cards[id], 'label'));
           })));
       })),
     h('section', { class: 'section' },
-      h('label', { class: 'section-title', for: 'q-comment' }, 'Anything else you want to tell us?'),
-      h('textarea', { class: 'textarea', id: 'q-comment', value: s.comment || '', placeholder: 'Optional', oninput: (e) => { s.comment = e.target.value; persistCurrent(); } })),
+      h('label', { class: 'section-title', for: 'q-comment' }, ui('anythingElse')),
+      h('textarea', { class: 'textarea', id: 'q-comment', value: s.comment || '', placeholder: ui('optional'), oninput: (e) => { s.comment = e.target.value; persistCurrent(); } })),
     h('div', { class: 'row' },
-      h('button', { class: 'btn btn-primary', type: 'button', onclick: finishQuestions }, 'Finish'),
-      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('sort') }, 'Back to the cards')),
+      h('button', { class: 'btn btn-primary', type: 'button', id: 'finish-btn', onclick: finishQuestions }, ui('finish')),
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => go('sort') }, ui('backToCards'))),
   ));
 }
 
@@ -1568,19 +2025,24 @@ function miniBoard(s, highlightHard) {
 
 function viewThanks() {
   const s = app.current;
+  const opened = Object.keys(s.explained || {}).length;
   return h('div', { class: 'wrap' }, h('main', { class: 'page' },
     h('header', { class: 'head' },
-      h('h1', { class: 'title' }, 'Thank you!'),
-      h('p', { class: 'lede' }, 'That’s everything. Please hand the laptop back.')),
-    h('p', { class: 'divider' }, 'For the facilitator'),
-    h('section', { class: 'section' },
+      h('h1', { class: 'title' }, ui('thanks')),
+      h('p', { class: 'lede' }, ui('handBack'))),
+    h('p', { class: 'divider', lang: 'en' }, 'For the facilitator'),
+    h('section', { class: 'section', lang: 'en' },
       h('div', { class: 'section-head' },
         h('h2', { class: 'section-title' }, `${s.code}’s sort`),
         h('p', { class: 'muted small', id: 'save-note', role: 'status' }, saveText())),
-      h('p', { class: 'section-sub' }, `Sorted in ${minutes((s.sortedAt || now()) - (s.startedAt || now()))}. Cards with a dark outline were picked as hard. Ask about any surprises before you close.`),
+      h('p', { class: 'section-sub' },
+        `Sorted in ${minutes((s.sortedAt || now()) - (s.startedAt || now()))}`,
+        s.lang && s.lang !== 'en' ? `, in ${langName(s.lang)}` : '',
+        opened ? `. They opened the explanation of ${opened} ${plural(opened, 'card', 'cards')}` : '',
+        '. Cards with a dark outline were picked as hard. Ask about any surprises before you close.'),
       miniBoard(s, true),
       s.comment ? h('p', { class: 's-text' }, h('b', null, 'Their comment: '), s.comment) : null),
-    h('section', { class: 'section' },
+    h('section', { class: 'section', lang: 'en' },
       h('label', { class: 'section-title', for: 'notes' }, 'Your notes'),
       h('textarea', { class: 'textarea', id: 'notes', value: s.notes || '', placeholder: 'Quotes, hesitations, cards they moved around, anything you noticed', oninput: (e) => { s.notes = e.target.value; persistCurrent(); } })),
     h('div', { class: 'row' },
@@ -1614,7 +2076,7 @@ function analyze(sessions, cfg) {
   const rows = [...cards.values()].map((card) => {
     const counts = {};
     for (const c of cols) counts[c.id] = 0;
-    let n = 0, unsorted = 0, hard = 0, again = 0;
+    let n = 0, unsorted = 0, hard = 0, again = 0, explained = 0;
     for (const s of sessions) {
       if (!(s.cards || []).some((c) => c.id === card.id)) continue;
       n++;
@@ -1623,6 +2085,7 @@ function analyze(sessions, cfg) {
       else counts[p] = (counts[p] || 0) + 1;
       if ((s.hardest || []).includes(card.id)) hard++;
       if (((s.moves || {})[card.id] || 0) > 1) again++;
+      if (((s.explained || {})[card.id] || 0) > 0) explained++;
     }
     let top = null, topCount = 0, tie = false;
     for (const c of cols) {
@@ -1632,7 +2095,7 @@ function analyze(sessions, cfg) {
     const agreement = n ? topCount / n : 0;
     const level = !n || !topCount ? 'none' : tie ? 'split' : agreement >= 0.7 ? 'clear' : agreement >= 0.5 ? 'mostly' : 'split';
     const ranked = cols.map((c) => ({ id: c.id, name: c.name, v: counts[c.id] || 0 })).filter((x) => x.v).sort((a, b) => b.v - a.v);
-    return { ...card, counts, n, unsorted, hard, again, top, topCount, tie, agreement, level, ranked, home: level === 'clear' || level === 'mostly' ? top : null };
+    return { ...card, counts, n, unsorted, hard, again, explained, top, topCount, tie, agreement, level, ranked, home: level === 'clear' || level === 'mostly' ? top : null };
   });
   return { cols, rows };
 }
@@ -1669,11 +2132,12 @@ function exampleSessions(cfg) {
   });
   const base = now() - 2 * 864e5;
   const session = (k) => {
-    const placements = {}, moves = {}, placedAt = {};
+    const placements = {}, moves = {}, placedAt = {}, explained = {};
     for (const p of profiles) {
       const x = r();
       placements[p.id] = x < p.strength ? p.exp : x < p.strength + (1 - p.strength) * 0.7 ? p.rival : targets[Math.floor(r() * targets.length)];
       moves[p.id] = r() < 0.12 ? 2 : 1;
+      if (r() < 0.06 + (1 - p.strength) * 0.3) explained[p.id] = 1;
     }
     const hardest = profiles.filter((p) => p.strength < 0.7 && r() < 0.35).map((p) => p.id).slice(0, MAX_HARD);
     const started = base + k * 3.1e6;
@@ -1685,6 +2149,7 @@ function exampleSessions(cfg) {
       categories: cfg.categories.map((c) => ({ id: c.id, name: c.name })),
       unsure: cfg.unsure.enabled ? { name: cfg.unsure.name } : null,
       order: cfg.cards.map((c) => c.id), placements, placedAt, moves, history: [], hardest, comment: '', notes: '',
+      explained, lang: ['en', 'pt-PT', 'en', 'pt-BR', 'en', 'en', 'pt-PT', 'en', 'pt-BR', 'en'][k],
     };
   };
   return Array.from({ length: 10 }, (_, k) => session(k));
@@ -1840,7 +2305,7 @@ function matrixSection(A, cfg) {
 function hardSection(A, cfg) {
   const R = app.results;
   const unsureName = cfg.unsure.name || 'Not sure';
-  const score = (r) => 2 * r.hard + 2 * (r.counts[UNSURE] || 0) + r.again;
+  const score = (r) => 2 * r.hard + 2 * (r.counts[UNSURE] || 0) + r.again + r.explained;
   const all = A.rows.filter((r) => r.n && score(r) > 0).sort((a, b) => score(b) - score(a) || b.hard - a.hard);
   if (!all.length) return null;
   const LIMIT = 10;
@@ -1848,18 +2313,20 @@ function hardSection(A, cfg) {
   return h('section', { class: 'section' },
     h('div', null,
       h('h2', { class: 'section-title' }, 'Hardest cards'),
-      h('p', { class: 'section-sub' }, `How often a card was picked as hard to place, put in ${unsureName}, or moved again after it was first placed. The hardest are at the top.`)),
+      h('p', { class: 'section-sub' }, `How often a card was picked as hard to place, put in ${unsureName}, moved again after it was first placed, or had its explanation (the ?) opened. A card many people open may need clearer words. The hardest are at the top.`)),
     h('div', { class: 'table-scroll' }, h('table', null,
       h('thead', null, h('tr', null,
         h('th', { scope: 'col' }, 'Card'),
         h('th', { scope: 'col', class: 'num' }, 'Picked as hard'),
         h('th', { scope: 'col', class: 'num' }, `In ${unsureName}`),
-        h('th', { scope: 'col', class: 'num' }, 'Moved again'))),
+        h('th', { scope: 'col', class: 'num' }, 'Moved again'),
+        h('th', { scope: 'col', class: 'num' }, 'Explanation opened'))),
       h('tbody', null, rows.map((r) => h('tr', null,
         h('th', { scope: 'row' }, r.label),
         h('td', { class: 'num' }, r.hard ? `${r.hard} of ${r.n}` : ''),
         h('td', { class: 'num' }, r.counts[UNSURE] ? `${r.counts[UNSURE]} of ${r.n}` : ''),
-        h('td', { class: 'num' }, r.again ? `${r.again} of ${r.n}` : '')))))),
+        h('td', { class: 'num' }, r.again ? `${r.again} of ${r.n}` : ''),
+        h('td', { class: 'num' }, r.explained ? `${r.explained} of ${r.n}` : '')))))),
     all.length > LIMIT ? h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { R.hardAll = !R.hardAll; render(); } },
       R.hardAll ? 'Show the top 10' : `Show all ${all.length}`)) : null);
 }
@@ -1874,7 +2341,8 @@ function sessionsSection(all, cfg) {
     h('ul', { class: 'sessions' }, list.map((s) => {
       const open = R.open.has(s.id);
       const unsureCount = Object.values(s.placements || {}).filter((p) => p === UNSURE).length;
-      const tags = [s.practice ? 'practice' : '', s.excluded ? 'left out' : '', s.pending ? 'not uploaded yet' : '', s.unsortedLeft ? `${s.unsortedLeft} not sorted` : ''].filter(Boolean);
+      const langTag = s.lang && s.lang !== 'en' ? (LANGS.find((l) => l.id === s.lang) || {}).short || s.lang : '';
+      const tags = [langTag, s.practice ? 'practice' : '', s.excluded ? 'left out' : '', s.pending ? 'not uploaded yet' : '', s.unsortedLeft ? `${s.unsortedLeft} not sorted` : ''].filter(Boolean);
       return h('li', { class: open ? 'open' : null },
         h('button', {
           class: 's-sum', type: 'button', 'aria-expanded': open ? 'true' : 'false', id: 'sess-' + s.id,
@@ -1954,14 +2422,14 @@ function csvCell(v) {
 }
 function toCsv(rows) { return '﻿' + rows.map((r) => r.map(csvCell).join(',')).join('\r\n') + '\r\n'; }
 function placementsCsv(all) {
-  const rows = [['session_id', 'participant', 'practice', 'left_out', 'date', 'minutes_to_sort', 'card_id', 'card', 'our_guess', 'placed_in_id', 'placed_in', 'times_placed', 'picked_as_hard']];
+  const rows = [['session_id', 'participant', 'practice', 'left_out', 'language', 'date', 'minutes_to_sort', 'card_id', 'card', 'our_guess', 'placed_in_id', 'placed_in', 'times_placed', 'picked_as_hard', 'explanation_opened']];
   for (const s of all) {
     const names = Object.fromEntries(trays(s).map((t) => [t.id, t.name]));
     const mins = s.sortedAt && s.startedAt ? ((s.sortedAt - s.startedAt) / 60000).toFixed(1) : '';
     for (const id of s.order) {
       const card = cardMap(s)[id] || { label: id };
       const p = s.placements[id] || '';
-      rows.push([s.id, s.code, s.practice ? 'yes' : 'no', s.excluded ? 'yes' : 'no', s.startedAt ? new Date(s.startedAt).toISOString() : '', mins, id, card.label, card.expected || '', p, p ? names[p] || p : 'not sorted', (s.moves || {})[id] || 0, (s.hardest || []).includes(id) ? 'yes' : 'no']);
+      rows.push([s.id, s.code, s.practice ? 'yes' : 'no', s.excluded ? 'yes' : 'no', s.lang || 'en', s.startedAt ? new Date(s.startedAt).toISOString() : '', mins, id, card.label, card.expected || '', p, p ? names[p] || p : 'not sorted', (s.moves || {})[id] || 0, (s.hardest || []).includes(id) ? 'yes' : 'no', (s.explained || {})[id] || 0]);
     }
   }
   return toCsv(rows);
@@ -2050,23 +2518,55 @@ function viewSetup() {
   const mark = () => { if (!S.dirty) { S.dirty = true; updateSaveBar(); } };
   const takenIds = () => new Set([...d.categories.map((c) => c.id), ...d.cards.map((c) => c.id), UNSURE]);
 
-  const catRows = d.categories.map((c, i) => h('li', { class: 'edit-row' },
-    h('span', { class: 'edit-num' }, String(i + 1)),
-    h('input', { class: 'input sm', id: 'cat-name-' + c.id, value: c.name, 'aria-label': `Name of part ${i + 1}`, oninput: (e) => { c.name = e.target.value; mark(); refreshGuessOptions(); } }),
-    h('input', { class: 'input sm', id: 'cat-desc-' + c.id, value: c.description || '', placeholder: 'Short description', 'aria-label': `Description of ${c.name || 'part ' + (i + 1)}`, oninput: (e) => { c.description = e.target.value; mark(); } }),
-    h('button', { class: 'btn-icon', type: 'button', 'aria-label': `Remove ${c.name || 'part ' + (i + 1)}`, disabled: d.categories.length <= 2, onclick: () => {
-      d.categories.splice(i, 1);
-      d.cards.forEach((card) => { if (card.expected === c.id) card.expected = ''; });
-      S.dirty = true; render();
-    } }, icon('x'))));
+  // The globe button on each row opens its explanation and Portuguese texts.
+  const open = S.open || (S.open = new Set());
+  const moreBtn = (key, label) => {
+    const on = open.has(key);
+    const id = 'more-' + key.replace(':', '-');
+    return h('button', {
+      class: 'btn-icon er-more' + (on ? ' on' : ''), type: 'button', id, 'aria-expanded': on ? 'true' : 'false', 'aria-label': label, title: label,
+      onclick: () => { if (open.has(key)) open.delete(key); else open.add(key); app.focusId = id; render(); },
+    }, icon('globe'));
+  };
+  const trOf = (obj, l) => { obj.tr = obj.tr || {}; obj.tr[l] = obj.tr[l] || {}; return obj.tr[l]; };
+  const trGet = (obj, l, f) => ((obj.tr && obj.tr[l]) || {})[f] || '';
+  const fld = (id, label, value, set, placeholder) => h('label', { class: 'mini-field', for: id },
+    h('span', null, label),
+    h('input', { class: 'input sm', id, value: value || '', placeholder: placeholder || '', oninput: (e) => { set(e.target.value); mark(); } }));
+  const moreHint = h('p', { class: 'edit-more-hint' }, 'Empty fields show the English text. If you change the English wording, change these too.');
+  const trBlocks = (obj, prefix, fields) => ['pt-PT', 'pt-BR'].map((l) => h('div', { class: 'edit-lang' },
+    h('p', { class: 'edit-lang-name' }, langName(l)),
+    fields.map(([f, label, enField]) => fld(`${prefix}-${f}-${l}`, label, trGet(obj, l, f), (v) => { trOf(obj, l)[f] = v; }, obj[enField]))));
 
-  const cardRows = d.cards.map((c, i) => h('li', { class: 'edit-row card-row' },
-    h('span', { class: 'edit-num' }, String(i + 1)),
-    h('input', { class: 'input sm', id: 'card-label-' + c.id, value: c.label, 'aria-label': `Card ${i + 1}`, oninput: (e) => { c.label = e.target.value; mark(); } }),
-    h('select', { class: 'select sm', id: 'card-guess-' + c.id, 'aria-label': `Our guess for card ${i + 1}`, onchange: (e) => { c.expected = e.target.value; mark(); } },
-      guessOptionsFor(d).map(([v, t]) => h('option', { value: v, selected: (c.expected || '') === v }, v ? 'Guess: ' + t : t))),
-    h('input', { class: 'input sm', id: 'card-note-' + c.id, value: c.note || '', placeholder: 'Note for the team (not shown)', 'aria-label': `Note for card ${i + 1}`, oninput: (e) => { c.note = e.target.value; mark(); } }),
-    h('button', { class: 'btn-icon', type: 'button', 'aria-label': `Remove card ${i + 1}`, disabled: d.cards.length <= 2, onclick: () => { d.cards.splice(i, 1); S.dirty = true; render(); } }, icon('x'))));
+  const catRows = d.categories.map((c, i) => h('li', { class: 'edit-item' },
+    h('div', { class: 'edit-row' },
+      h('span', { class: 'edit-num er-num' }, String(i + 1)),
+      h('input', { class: 'input sm er-main', id: 'cat-name-' + c.id, value: c.name, 'aria-label': `Name of part ${i + 1}`, oninput: (e) => { c.name = e.target.value; mark(); refreshGuessOptions(); } }),
+      h('input', { class: 'input sm er-sub', id: 'cat-desc-' + c.id, value: c.description || '', placeholder: 'Short description', 'aria-label': `Description of ${c.name || 'part ' + (i + 1)}`, oninput: (e) => { c.description = e.target.value; mark(); } }),
+      moreBtn('cat:' + c.id, `Portuguese for ${c.name || 'part ' + (i + 1)}`),
+      h('button', { class: 'btn-icon er-remove', type: 'button', 'aria-label': `Remove ${c.name || 'part ' + (i + 1)}`, disabled: d.categories.length <= 2, onclick: () => {
+        d.categories.splice(i, 1);
+        d.cards.forEach((card) => { if (card.expected === c.id) card.expected = ''; });
+        S.dirty = true; render();
+      } }, icon('x'))),
+    open.has('cat:' + c.id) ? h('div', { class: 'edit-more' }, moreHint.cloneNode(true), h('div', { class: 'edit-more-grid' },
+      trBlocks(c, 'cat-' + c.id, [['name', 'Name', 'name'], ['description', 'Description', 'description']]))) : null));
+
+  const cardRows = d.cards.map((c, i) => h('li', { class: 'edit-item' },
+    h('div', { class: 'edit-row card-row' },
+      h('span', { class: 'edit-num er-num' }, String(i + 1)),
+      h('input', { class: 'input sm er-main', id: 'card-label-' + c.id, value: c.label, 'aria-label': `Card ${i + 1}`, oninput: (e) => { c.label = e.target.value; mark(); } }),
+      h('select', { class: 'select sm er-sub', id: 'card-guess-' + c.id, 'aria-label': `Our guess for card ${i + 1}`, onchange: (e) => { c.expected = e.target.value; mark(); } },
+        guessOptionsFor(d).map(([v, t]) => h('option', { value: v, selected: (c.expected || '') === v }, v ? 'Guess: ' + t : t))),
+      h('input', { class: 'input sm er-sub', id: 'card-note-' + c.id, value: c.note || '', placeholder: 'Note for the team (not shown)', 'aria-label': `Note for card ${i + 1}`, oninput: (e) => { c.note = e.target.value; mark(); } }),
+      moreBtn('card:' + c.id, `Explanation and Portuguese for card ${i + 1}`),
+      h('button', { class: 'btn-icon er-remove', type: 'button', 'aria-label': `Remove card ${i + 1}`, disabled: d.cards.length <= 2, onclick: () => { d.cards.splice(i, 1); S.dirty = true; render(); } }, icon('x'))),
+    open.has('card:' + c.id) ? h('div', { class: 'edit-more' }, moreHint.cloneNode(true), h('div', { class: 'edit-more-grid' },
+      h('div', { class: 'edit-lang' },
+        h('p', { class: 'edit-lang-name' }, 'English'),
+        fld('card-' + c.id + '-explain-en', 'Explanation, shown under the ?', c.explain, (v) => { c.explain = v; }),
+        fld('card-' + c.id + '-example-en', 'Example', c.example, (v) => { c.example = v; })),
+      trBlocks(c, 'card-' + c.id, [['label', 'Card', 'label'], ['explain', 'Explanation', 'explain'], ['example', 'Example', 'example']]))) : null));
 
   return h('div', { class: 'wrap' }, h('main', { class: 'page wide' },
     h('header', { class: 'head' },
@@ -2083,17 +2583,21 @@ function viewSetup() {
       h('ul', { class: 'edit-list' }, catRows),
       h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: d.categories.length >= 8, onclick: () => {
         const id = uniqueId('cat-', takenIds());
-        d.categories.push({ id, name: '', description: '' });
+        d.categories.push({ id, name: '', description: '', tr: {} });
         S.dirty = true; app.focusId = 'cat-name-' + id; render();
       } }, icon('plus'), 'Add a part'))),
     h('section', { class: 'section' },
       h('h2', { class: 'section-title' }, 'The Not sure pile'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'unsure-on', checked: d.unsure.enabled, onchange: (e) => { d.unsure.enabled = e.target.checked; S.dirty = true; render(); } }), 'Give participants a pile for cards they can’t place'),
-      d.unsure.enabled ? h('div', { class: 'edit-row' },
-        h('span'),
-        h('input', { class: 'input sm', id: 'unsure-name', value: d.unsure.name, 'aria-label': 'Name of the pile', oninput: (e) => { d.unsure.name = e.target.value; mark(); refreshGuessOptions(); } }),
-        h('input', { class: 'input sm', id: 'unsure-desc', value: d.unsure.description, 'aria-label': 'Description of the pile', oninput: (e) => { d.unsure.description = e.target.value; mark(); } }),
-        h('span')) : null),
+      d.unsure.enabled ? h('div', { class: 'edit-item' },
+        h('div', { class: 'edit-row' },
+          h('span', { class: 'er-num' }),
+          h('input', { class: 'input sm er-main', id: 'unsure-name', value: d.unsure.name, 'aria-label': 'Name of the pile', oninput: (e) => { d.unsure.name = e.target.value; mark(); refreshGuessOptions(); } }),
+          h('input', { class: 'input sm er-sub', id: 'unsure-desc', value: d.unsure.description, 'aria-label': 'Description of the pile', oninput: (e) => { d.unsure.description = e.target.value; mark(); } }),
+          moreBtn('unsure', 'Portuguese for the pile'),
+          h('span', { class: 'er-remove' })),
+        open.has('unsure') ? h('div', { class: 'edit-more' }, moreHint.cloneNode(true), h('div', { class: 'edit-more-grid' },
+          trBlocks(d.unsure, 'unsure', [['name', 'Name', 'name'], ['description', 'Description', 'description']]))) : null) : null),
     h('section', { class: 'section' },
       h('div', null,
         h('h2', { class: 'section-title' }, `Cards (${d.cards.length})`),
@@ -2101,14 +2605,16 @@ function viewSetup() {
       h('ul', { class: 'edit-list' }, cardRows),
       h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', disabled: d.cards.length >= 80, onclick: () => {
         const id = uniqueId('c', takenIds());
-        d.cards.push({ id, label: '', expected: '', note: '' });
+        d.cards.push({ id, label: '', expected: '', note: '', explain: '', example: '', tr: {} });
         S.dirty = true; app.focusId = 'card-label-' + id; render();
       } }, icon('plus'), 'Add a card'))),
     h('section', { class: 'section' },
       h('h2', { class: 'section-title' }, 'Options'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-shuffle', checked: d.options.shuffle, onchange: (e) => { d.options.shuffle = e.target.checked; mark(); } }), 'Shuffle the cards for each participant'),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-desc', checked: d.options.showDescriptions, onchange: (e) => { d.options.showDescriptions = e.target.checked; mark(); } }), 'Show the descriptions of the parts while sorting'),
-      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-questions', checked: d.options.askQuestions, onchange: (e) => { d.options.askQuestions = e.target.checked; mark(); } }), 'Ask which cards were hardest, and for comments, after sorting')),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-questions', checked: d.options.askQuestions, onchange: (e) => { d.options.askQuestions = e.target.checked; mark(); } }), 'Ask which cards were hardest, and for comments, after sorting'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-explain', checked: d.options.explanations !== false, onchange: (e) => { d.options.explanations = e.target.checked; mark(); } }), 'Show a ? on each card that has an explanation'),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'opt-pt', checked: d.options.portuguese !== false, onchange: (e) => { d.options.portuguese = e.target.checked; mark(); } }), 'Let participants switch to Portuguese (Portugal or Brazil)')),
     S.errors.length ? h('div', { class: 'note strong', role: 'alert' }, icon('alert'), h('ul', { class: 'errors' }, S.errors.map((e) => h('li', null, e)))) : null,
     h('div', { class: 'save-bar', id: 'save-bar' }, saveBarContent()),
     h('div', { class: 'row' }, h('button', { class: 'btn btn-quiet btn-sm', type: 'button', onclick: () => confirmDialog('Restore the original cards?', 'This puts back the 26 cards and 5 parts this card sort started with. Nothing is saved until you press Save changes.', 'Restore', () => {
@@ -2147,7 +2653,14 @@ async function saveSetup() {
   const d = S.draft;
   const errors = [];
   d.categories.forEach((c, i) => { c.name = c.name.trim(); c.description = (c.description || '').trim(); if (!c.name) errors.push(`Part ${i + 1} needs a name.`); });
-  d.cards.forEach((c, i) => { c.label = c.label.trim(); c.note = (c.note || '').trim(); if (!c.label) errors.push(`Card ${i + 1} is empty.`); });
+  const trimTr = (tr) => { for (const l in tr || {}) for (const f in tr[l]) tr[l][f] = String(tr[l][f] || '').trim(); };
+  d.categories.forEach((c) => trimTr(c.tr));
+  trimTr(d.unsure.tr);
+  d.cards.forEach((c, i) => {
+    c.label = c.label.trim(); c.note = (c.note || '').trim(); c.explain = (c.explain || '').trim(); c.example = (c.example || '').trim();
+    trimTr(c.tr);
+    if (!c.label) errors.push(`Card ${i + 1} is empty.`);
+  });
   const names = d.categories.map((c) => c.name.toLowerCase()).filter(Boolean);
   if (new Set(names).size !== names.length) errors.push('Two parts have the same name.');
   const labels = d.cards.map((c) => c.label.toLowerCase()).filter(Boolean);
