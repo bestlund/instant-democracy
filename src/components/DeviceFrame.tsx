@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { FastForward, RotateCcw } from 'lucide-react'
+import { FastForward, LayoutGrid, RotateCcw } from 'lucide-react'
 import { useStore } from '../data/store'
 import { S1_ID } from '../data/seed'
 import { ToastProvider } from './Toast'
@@ -223,6 +223,16 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
           </p>
         </div>
         <CloseVoteButton />
+        <div>
+          {/* The navigation card sort lives on the same site (public/card-sort). */}
+          <a href="/card-sort/" className={panelButton}>
+            <LayoutGrid size={18} strokeWidth={1.8} aria-hidden="true" />
+            Card sort
+          </a>
+          <p className="mt-2 text-[13px] leading-snug text-muted">
+            Where would people look for things? The navigation test, 30 Nov.
+          </p>
+        </div>
       </aside>
     </div>
   )

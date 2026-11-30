@@ -2,8 +2,9 @@
 
 A closed card sort to decide the navigation after prototype v4: which parts the app needs, and what belongs in each. Participants drag 26 cards into the part of the app where they would look for them. It works like our paper card sorts, but each session is saved and analysed automatically.
 
-- **Run it here:** https://claude.ai/artifact/5EPCM5ipJYodV69bFguh8b. Results from every session are saved inside the artifact. It's private to Jacob until it's shared from its Share menu.
-- **Offline copy:** [`card-sort.html`](card-sort.html) in this folder. Open it in Chrome or Edge if claude.ai doesn't work on the day. It saves results in that browser only. To combine them with the online results, use **Download backup** and **Import backup** on the Results page.
+- **Run it here:** https://instant-democracy-virid.vercel.app/card-sort/ (also linked as **Card sort** next to the prototype on a laptop). Anyone can open it, no account needed. **Results are saved in the browser you use**, so run every session on the same laptop. Sessions run elsewhere can be moved with **Download backup** and **Import backup** on the Results page.
+- **The file:** [`public/card-sort/index.html`](../../public/card-sort/index.html). It also works opened straight from disk, without internet.
+- **claude.ai version:** https://claude.ai/artifact/5EPCM5ipJYodV69bFguh8b saves every session online in one place, from any laptop where the owner is signed in. Use one version for all sessions so the results stay together.
 
 **Contents**
 1. [What we're testing](#1-what-were-testing)
@@ -84,7 +85,7 @@ Each card is something you can find or do in the app, written in the user's word
 1. **Open the link on the laptop you'll use**, signed in to claude.ai. Open the artifact on its own page, not next to a chat, so the board has the whole window. Press F11 for full screen if the board feels cramped.
 2. **Do one practice run.** Tick *Practice run* on the start screen and sort a few cards yourself, or ask a friend. Then check that it appears on the Results page. Practice runs are left out of the results unless you tick *Include practice runs*.
 3. **Bring a mouse.** A trackpad works, but dragging 26 cards is easier with a mouse.
-4. **Have a backup plan:** the offline copy ([`card-sort.html`](card-sort.html)) works without internet. In the worst case, the cards are in the table above and can be printed for a paper sort.
+4. **Have a backup plan:** the file ([`public/card-sort/index.html`](../../public/card-sort/index.html)) also works opened from disk, without internet. In the worst case, the cards are in the table above and can be printed for a paper sort.
 
 ## 4. Running a session
 
@@ -131,5 +132,5 @@ Useful figures to include: the placement matrix (copied or screenshotted), the l
 | The page was reloaded or closed during a sort | Open it again. The start screen offers to **Resume** the unfinished session. |
 | A test run was saved as a real participant | Results, then Sessions: open it and choose **Leave out of the results** or **Delete**. |
 | Two laptops run sessions at the same time | Give each laptop its own codes (for example P1 to P5 and P6 to P10). To save to the same results, each person needs edit access to the artifact (Share menu). Otherwise, use the offline copy on the second laptop and import its backup afterwards. |
-| claude.ai isn't working | Use the offline copy, [`card-sort.html`](card-sort.html). Afterwards, **Download backup** there and **Import backup** in the artifact. |
+| The site isn't working | Open [`public/card-sort/index.html`](../../public/card-sort/index.html) from disk. Afterwards, **Download backup** there and **Import backup** where the other results are. |
 | A teammate can't open the link | The artifact is private until it's shared from its Share menu. |

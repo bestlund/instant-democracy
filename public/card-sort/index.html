@@ -1652,7 +1652,7 @@ function storageNote() {
   } else if (store.inViewer) {
     notes.push(h('div', { class: 'note' }, icon('laptop'), h('div', null, 'The results store isn’t available, so results are saved in this browser only. Download a backup from Results after each session.')));
   } else {
-    notes.push(h('div', { class: 'note' }, icon('laptop'), h('div', null, 'Offline copy. Results are saved in this browser only. To add them to the online results, use Download backup on the Results page, then Import backup in the online version.')));
+    notes.push(h('div', { class: 'note' }, icon('laptop'), h('div', null, 'Results are saved in this browser only. Run every session on this laptop, or after each session on another device use Download backup on the Results page and Import backup on the main laptop.')));
   }
   if (pending && store.mode === 'db') {
     notes.push(h('div', { class: 'note strong' }, icon('alert'), h('div', null,
@@ -1703,8 +1703,11 @@ function viewStart() {
     onkeydown: (e) => { if (e.key === 'Enter') startSession(); },
   });
 
+  // On the prototype's own site, link back to it.
+  const onSite = !store.inViewer && /^https?:$/.test(location.protocol);
   return h('div', { class: 'wrap' }, h('main', { class: 'page' },
     h('header', { class: 'head' },
+      onSite ? h('a', { class: 'back', href: '/' }, icon('back'), 'Prototype') : null,
       eyebrow('Card sort', 'Facilitator'),
       h('h1', { class: 'title' }, cfg.title),
       h('p', { class: 'lede' }, `A closed card sort for the app’s navigation. Each participant puts ${cfg.cards.length} cards into ${cfg.categories.length} parts of the app${cfg.unsure.enabled ? ', or Not sure' : ''}.`)),
