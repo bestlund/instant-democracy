@@ -2,9 +2,9 @@
 
 A closed card sort to decide the navigation after prototype v4: which parts the app needs, and what belongs in each. Participants drag 26 cards into the part of the app where they would look for them. It works like our paper card sorts, but each session is saved and analysed automatically.
 
-- **Run it here:** https://instant-democracy-virid.vercel.app/card-sort/ (also linked as **Card sort** next to the prototype on a laptop). Anyone can open it, no account needed. **Results are saved in the browser you use**, so run every session on the same laptop. Sessions run elsewhere can be moved with **Download backup** and **Import backup** on the Results page.
-- **The file:** [`public/card-sort/index.html`](../../public/card-sort/index.html). It also works opened straight from disk, without internet.
-- **claude.ai version:** https://claude.ai/artifact/5EPCM5ipJYodV69bFguh8b saves every session online in one place, from any laptop where the owner is signed in. Use one version for all sessions so the results stay together.
+- **Run it here:** https://instant-democracy-virid.vercel.app/card-sort/ (also the **Card sort** button next to the prototype on a laptop). No account needed. **Every session is saved online** (a private Vercel Blob store, through `api/card-sort.js`), so all phones and laptops share one Results page. Without a connection, sessions wait on the device and upload by themselves later.
+- **The file:** [`public/card-sort/index.html`](../../public/card-sort/index.html). Opened straight from disk it works without internet, but then saves only in that browser (move results with **Download backup** and **Import backup**).
+- **claude.ai version:** https://claude.ai/artifact/5EPCM5ipJYodV69bFguh8b has its own separate results. Use the website for all sessions so everything stays together.
 
 **Contents**
 1. [What we're testing](#1-what-were-testing)

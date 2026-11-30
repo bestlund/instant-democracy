@@ -811,7 +811,7 @@ function uniqueId(prefix, taken) {
 
 /* Browser storage. It can be missing or throw (private windows, blocked
    storage), so every call is wrapped and the page works without it. */
-const LS = { sessions: 'idcs:sessions', config: 'idcs:config', current: 'idcs:current', outbox: 'idcs:outbox' };
+const LS = { sessions: 'idcs:sessions', config: 'idcs:config', current: 'idcs:current', outbox: 'idcs:outbox', uploaded: 'idcs:uploaded' };
 const ls = {
   get(k, fallback) {
     try { const v = localStorage.getItem(k); return v == null ? fallback : JSON.parse(v); } catch (e) { return fallback; }
@@ -834,6 +834,9 @@ const ls = {
 
 const store = {
   inViewer: !!(window.claude && typeof window.claude.use === 'function'),
+  // On the website (Vercel), results go to /api/card-sort instead.
+  onSite: !(window.claude && typeof window.claude.use === 'function') && /^https?:$/.test(location.protocol),
+  remote: false, // set at boot: results are meant to go online (artifact or website)
   mode: 'local', // 'connecting' | 'db' | 'local'
   db: null,
   downloads: null,
@@ -958,7 +961,7 @@ async function saveSession(s) {
   list.push(clean);
   ls.set(LS.sessions, list);
   // 2. Inside the artifact, queue it for the database.
-  if (!store.inViewer) { softRender(); return true; }
+  if (!store.remote) { softRender(); return true; }
   setOutbox([...outbox().filter((x) => x.id !== clean.id), clean]);
   if (store.mode !== 'db') { softRender(); return false; }
   return flushOne(clean);
@@ -967,6 +970,7 @@ async function flushOne(s) {
   try {
     await withRetry(() => writeDoc('sessions/' + s.id, s));
     setOutbox(outbox().filter((x) => x.id !== s.id || (x.updatedAt || 0) > (s.updatedAt || 0)));
+    markUploaded(s.id);
     store.problem = '';
     softRender();
     return true;
@@ -978,6 +982,89 @@ async function flushOne(s) {
     return false;
   }
 }
+/* Sessions this device has confirmed online. A session saved here before the
+   website had a database is uploaded once, the first time the page opens. */
+function markUploaded(id) {
+  const set = new Set(ls.get(LS.uploaded, []));
+  if (!set.has(id)) { set.add(id); ls.set(LS.uploaded, [...set]); }
+}
+function rescueLocal() {
+  if (!store.onSite || store.rescued) return;
+  store.rescued = true;
+  const done = new Set(ls.get(LS.uploaded, []));
+  for (const s of localSessions()) {
+    if (!s.sortedAt) continue;
+    if (store.dbSessions.has(s.id)) { markUploaded(s.id); continue; }
+    if (!done.has(s.id)) saveSession(s);
+  }
+}
+
+/* The website's results store (/api/card-sort), shaped like the artifact's
+   db so the rest of the page works the same with either. */
+const API = '/api/card-sort';
+function serverDb() {
+  let cache = null;
+  let timer = 0;
+  const subs = new Set();
+  const meta = { fromCache: false, hasPendingWrites: false };
+  const emit = () => subs.forEach((f) => f());
+  const docSnap = (id, d) => ({ id, exists: !!d, data: () => d || undefined, metadata: meta });
+  async function refresh() {
+    const r = await fetch(API, { cache: 'no-store' });
+    if (!r.ok) throw { code: 'unavailable', message: 'HTTP ' + r.status };
+    cache = await r.json();
+    if (!Array.isArray(cache.sessions)) cache.sessions = [];
+    emit();
+  }
+  function poll() {
+    clearTimeout(timer);
+    timer = setTimeout(async () => {
+      if (!document.hidden) { try { await refresh(); } catch (e) { /* try again next time */ } }
+      poll();
+    }, 15000);
+  }
+  async function send(method, path, data) {
+    let r;
+    try {
+      r = await fetch(method === 'DELETE' ? API + '?path=' + encodeURIComponent(path) : API, {
+        method, headers: { 'Content-Type': 'application/json' },
+        body: method === 'POST' ? JSON.stringify({ path, data }) : undefined,
+      });
+    } catch (e) { throw { code: 'unavailable', message: 'offline' }; }
+    if (!r.ok) {
+      const b = await r.json().catch(() => ({}));
+      throw { code: b.error || 'unavailable', message: b.message || 'HTTP ' + r.status };
+    }
+    if (cache) {
+      if (path.startsWith('sessions/')) {
+        const id = path.slice('sessions/'.length);
+        cache.sessions = cache.sessions.filter((x) => x.id !== id);
+        if (method === 'POST') cache.sessions.push(data);
+      } else cache.config = method === 'POST' ? data : null;
+      emit();
+    }
+  }
+  const watch = (f) => { subs.add(f); f(); return () => subs.delete(f); };
+  return {
+    start: () => refresh().then(() => {
+      poll();
+      window.addEventListener('focus', () => { refresh().catch(() => {}); });
+    }),
+    collection: () => ({
+      onSnapshot: (next) => watch(() => cache && next({
+        docs: cache.sessions.map((x) => docSnap(x.id, x)), size: cache.sessions.length,
+        empty: !cache.sessions.length, metadata: meta, docChanges: () => [],
+      })),
+    }),
+    doc: (path) => ({
+      set: (data) => send('POST', path, data),
+      delete: () => send('DELETE', path),
+      onSnapshot: (next) => watch(() => cache && next(docSnap(path.split('/').pop(),
+        path === 'config/study' ? cache.config : cache.sessions.find((x) => 'sessions/' + x.id === path) || null))),
+    }),
+  };
+}
+
 async function flushOutbox() {
   if (store.mode !== 'db') return;
   for (const s of outbox()) await flushOne(s);
@@ -1005,6 +1092,26 @@ async function saveConfig(cfg) {
 }
 
 async function initStorage() {
+  if (store.onSite) {
+    store.mode = 'connecting';
+    store.config = ls.get(LS.config, null);
+    const sdb = serverDb();
+    try {
+      await Promise.race([sdb.start(), sleep(10000).then(() => { throw new Error('timeout'); })]);
+    } catch (e) {
+      store.mode = 'local';
+      store.sessionsReady = store.configReady = true;
+      softRender();
+      setTimeout(() => { if (store.mode === 'local') initStorage(); }, 30000);
+      return;
+    }
+    store.db = sdb;
+    store.mode = 'db';
+    store.config = null;
+    subscribeDb();
+    softRender();
+    return;
+  }
   if (!store.inViewer) {
     store.mode = 'local';
     store.config = ls.get(LS.config, null);
@@ -1044,7 +1151,7 @@ function subscribeDb() {
     store.sessionsReady = true;
     if (!snap.metadata.fromCache) { store.slow = false; clearTimeout(slowTimer); }
     softRender();
-    if (!snap.metadata.fromCache) flushOutbox();
+    if (!snap.metadata.fromCache) { flushOutbox(); rescueLocal(); }
   }, (e) => {
     store.problem = errorText(e);
     softRender();
@@ -1425,7 +1532,7 @@ async function saveWithState(s) {
   app.saveState = 'saving';
   updateSaveNote();
   const ok = await saveSession(s);
-  app.saveState = ok ? 'saved' : (store.inViewer ? 'queued' : 'local');
+  app.saveState = ok ? 'saved' : (store.remote ? 'queued' : 'local');
   updateSaveNote();
 }
 function discardSession() {
@@ -1642,13 +1749,15 @@ function onSortKey(e) {
 function eyebrow(...parts) { return h('p', { class: 'eyebrow' }, parts.map((p) => h('span', null, p))); }
 
 function storageNote() {
-  const pending = store.inViewer ? outbox().length : 0;
+  const pending = store.remote ? outbox().length : 0;
   const notes = [];
   if (store.mode === 'connecting') {
     notes.push(h('div', { class: 'note' }, icon('cloud'), h('div', null, 'Connecting to the results store…')));
   } else if (store.mode === 'db') {
-    if (store.slow) notes.push(h('div', { class: 'note' }, icon('alert'), h('div', null, 'Can’t reach the results store yet. Sessions are kept on this laptop and upload when it’s back.')));
-    else notes.push(h('div', { class: 'note' }, icon('cloud'), h('div', null, 'Results are saved in this artifact, so you can open them from any computer where you’re signed in.')));
+    if (store.slow) notes.push(h('div', { class: 'note' }, icon('alert'), h('div', null, 'Can’t reach the results store yet. Sessions are kept on this device and upload when it’s back.')));
+    else notes.push(h('div', { class: 'note' }, icon('cloud'), h('div', null, store.onSite ? 'Results are saved online, so every phone and laptop shares the same Results page.' : 'Results are saved in this artifact, so you can open them from any computer where you’re signed in.')));
+  } else if (store.onSite) {
+    notes.push(h('div', { class: 'note' }, icon('alert'), h('div', null, 'Can’t reach the results store right now. Sessions are kept on this device and upload by themselves when it’s back.')));
   } else if (store.inViewer) {
     notes.push(h('div', { class: 'note' }, icon('laptop'), h('div', null, 'The results store isn’t available, so results are saved in this browser only. Download a backup from Results after each session.')));
   } else {
@@ -1656,7 +1765,7 @@ function storageNote() {
   }
   if (pending && store.mode === 'db') {
     notes.push(h('div', { class: 'note strong' }, icon('alert'), h('div', null,
-      `${pending} ${plural(pending, 'session isn’t', 'sessions aren’t')} uploaded yet. ${plural(pending, 'It’s', 'They’re')} safe on this laptop and will upload automatically.`,
+      `${pending} ${plural(pending, 'session isn’t', 'sessions aren’t')} uploaded yet. ${plural(pending, 'It’s', 'They’re')} safe on this device and will upload automatically.`,
       h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { flushOutbox(); toast('Trying again'); } }, 'Try again now')))));
   }
   // The pending note already says the store can't be reached; only add specific problems.
@@ -2697,7 +2806,8 @@ window.addEventListener('hashchange', route);
 document.addEventListener('keydown', onSortKey);
 document.addEventListener('fullscreenchange', () => { if (app.view !== 'sort') render(); });
 window.addEventListener('online', () => { flushOutbox(); });
-if (store.inViewer) store.mode = 'connecting';
+store.remote = store.inViewer || store.onSite;
+if (store.remote) store.mode = 'connecting';
 route();
 initStorage();
 })();
