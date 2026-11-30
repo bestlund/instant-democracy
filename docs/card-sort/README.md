@@ -43,7 +43,7 @@ The tool records where each card ended up, how often it was moved, which explana
 
 ## 2. The cards
 
-Each card is something you can find or do in the app, written in the user's words. The card text avoids the names of the parts, so people sort by meaning instead of matching words. A few easy cards (such as *Change the app's language*) let people warm up and check they understand the parts. Most are cards where we're genuinely unsure, because that's where a card sort helps.
+Each card is something you can find or do in the app, written in the user's words. The card text avoids the names of the parts, so people sort by meaning instead of matching words. A few easy cards (such as *Change the language*) let people warm up and check they understand the parts. Most are cards where we're genuinely unsure, because that's where a card sort helps.
 
 "Our guess" is where the team would put each card today. The Results page compares it with what participants did.
 
@@ -52,33 +52,35 @@ Each card is something you can find or do in the app, written in the user's word
 | # | Card | Our guess | Where it is in v4 | What it tells us |
 | --- | --- | --- | --- | --- |
 | 1 | Issues that still need supporters | Home | Feed, Open tab | Easy card. Checks that Home is understood. |
-| 2 | City votes that are open now | Home | Feed (Open tab) and the bell | Do open votes belong on Home, or somewhere of their own? |
-| 3 | Results of city votes that have closed | Home | Feed, Closed tab | Where people look for results. |
-| 4 | Issues that didn't get 50 supporters in time | Home | Feed, Closed tab, as Expired (D22) | Do people expect expired issues on Home? |
-| 5 | Issues about one topic, like Transport | Home | Not in v4 | Is a topic filter part of Home, or of choosing topics? |
+| 2 | City votes you can vote in now | Home | Feed (Open tab) and the bell | Do open votes belong on Home, or somewhere of their own? |
+| 3 | Results of finished city votes | Home | Feed, Closed tab | Where people look for results. |
+| 4 | Issues that ran out of time | Home | Feed, Closed tab, as Expired (D22) | Do people expect expired issues on Home? |
+| 5 | See only one topic, like Transport | Home | Not in v4 | Is a topic filter part of Home, or of choosing topics? |
 | 6 | Search for an issue | Home | Not in v4 | Easy card. |
-| 7 | Issues you posted | Profile | Not in v4 (only "Posted by you") | What belongs in Profile. |
-| 8 | Issues you support | Profile | Not in v4 | Profile, Home or Notifications? |
-| 9 | How you voted in past city votes | Profile | "(your vote)" on each result (D20) | Where a private voting history lives. |
-| 10 | The name others see when you post | Profile | "Posted by Sofia" on the issue page | Profile or Settings? |
-| 11 | A new issue in one of your topics | Notifications | The bell, "New issue in Transport" (D23) | Easy card for Notifications. |
-| 12 | An issue you support reached 50 | Notifications | Everyone gets "City vote open"; supporters get nothing extra | Should supporters get their own notification? |
-| 13 | Your issue expired before it reached 50 | Notifications | Closed tab only, no notification (D22) | Should the poster be told when their issue expires? |
-| 14 | The result of a city vote you took part in | Notifications | The bell, "Result sent to SMTUC" | Notifications, Home or Profile? |
-| 15 | Replies from SMTUC and the Câmara Municipal | Notifications | The bell and the result page (D21) | Where people look for replies. |
+| 7 | A list of issues you posted | Profile | Not in v4 (only "Posted by you") | What belongs in Profile. |
+| 8 | A list of issues you support | Profile | Not in v4 | Profile, Home or Notifications? |
+| 9 | Your votes in past city votes | Profile | "(your vote)" on each result (D20) | Where a private voting history lives. |
+| 10 | Your name that others see | Profile | "Posted by Sofia" on the issue page | Profile or Settings? |
+| 11 | When a new issue is posted in your topic | Notifications | The bell, "New issue in Transport" (D23) | Easy card for Notifications. |
+| 12 | When an issue you support gets 50 supporters | Notifications | Everyone gets "City vote open"; supporters get nothing extra | Should supporters get their own notification? |
+| 13 | When your issue runs out of time | Notifications | Closed tab only, no notification (D22) | Should the poster be told when their issue expires? |
+| 14 | When a vote you voted in is finished | Notifications | The bell, "Result sent to SMTUC" | Notifications, Home or Profile? |
+| 15 | When SMTUC or the Câmara answers | Notifications | The bell and the result page (D21) | Where people look for replies. |
 | 16 | Choose the topics you care about | Settings | Onboarding only (D23) | Where topics live after onboarding. |
-| 17 | Pause alerts for a while | Settings | The gear on Notifications (placeholder) | Notification settings: in Settings or in Notifications? |
-| 18 | Switch to another city | Settings | Not in v4 (the feed header says Coimbra) | Settings, Home or Profile? |
-| 19 | Change the app's language | Settings | Not in v4 | Easy card. |
+| 17 | Turn off alerts for a while | Settings | The gear on Notifications (placeholder) | Notification settings: in Settings or in Notifications? |
+| 18 | Change your city | Settings | Not in v4 (the feed header says Coimbra) | Settings, Home or Profile? |
+| 19 | Change the language | Settings | Not in v4 | Easy card. |
 | 20 | Delete your account | Settings | Not in v4 | Settings or Profile? |
-| 21 | How an issue gets to a city vote | Help | The three steps in onboarding | Easy card. Does a Help part make sense? |
-| 22 | Who can see how you voted | Help | "Your vote is private" after voting (D20) | Privacy: Help, Settings or Profile? |
-| 23 | Which organisations receive the results | Help | "Sent to SMTUC / Câmara Municipal" (D21) | Help or Home? |
-| 24 | Report a fake or offensive issue | Help | The flag on the issue page (placeholder) | We expect Not sure: it belongs on the issue itself. |
+| 21 | How it works: from issue to city vote | Help | The three steps in onboarding | Easy card. Does a Help part make sense? |
+| 22 | Privacy: who can see your vote | Help | "Your vote is private" after voting (D20) | Privacy: Help, Settings or Profile? |
+| 23 | Who gets the results (SMTUC or the Câmara) | Help | "Sent to SMTUC / Câmara Municipal" (D21) | Help or Home? |
+| 24 | Report a fake or rude issue | Help | The flag on the issue page (placeholder) | We expect Not sure: it belongs on the issue itself. |
 | 25 | Send feedback about the app | Help | Not in v4 | Help, Settings or Profile? |
-| 26 | How often the city replies to results | Help | Not in v4 | A trust detail for António. Help or Home? |
+| 26 | Numbers: how often the city answers | Help | Not in v4 | A trust detail for António. Help or Home? |
 
 **Changing cards or parts:** use **Cards and categories** on the start screen, before the first real session. For example, to test whether city votes need their own tab, add a part called *City votes*. The globe button on each row opens its explanation and the Portuguese texts. Empty Portuguese fields show the English text, so if you change a card's English wording, change its translations too. Each session keeps a copy of the cards it used, so earlier results stay readable, but results only compare well if everyone sorted the same cards.
+
+**Wording, 30 Nov.** After the first team tests (Elizabeth and Jacob), the cards were rewritten in simpler words in all three languages. Update cards now start with *When…* and list cards with *A list of…*. No real participant had sorted the old wording. In those tests, update cards were often put in Home, which suggests Home and Notifications overlap for people: worth reporting even with the new wording.
 
 ## 3. Before Monday
 
