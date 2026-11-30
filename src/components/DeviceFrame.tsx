@@ -208,7 +208,10 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      <aside className="hidden max-w-[300px] flex-col gap-5 lg:flex">
+      <aside className="hidden max-w-[300px] flex-col lg:flex" style={{ height: FRAME_H * scale }}>
+        {/* Prototype controls stay centred beside the phone; user testing sits
+            at the bottom, level with the bottom of the phone. */}
+        <div className="my-auto flex flex-col gap-5">
         <div>
           <p className="inline-flex gap-3 rounded-lg bg-fill px-2.5 py-1 text-[13px] font-medium uppercase tracking-[0.14em] text-muted">
             <span>Prototype v4</span>
@@ -223,15 +226,14 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
           </p>
         </div>
         <CloseVoteButton />
-        <div>
+        </div>
+        <div className="pb-3">
           {/* The navigation card sort lives on the same site (public/card-sort). */}
+          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">User testing</h2>
           <a href="/card-sort/" className={panelButton}>
             <LayoutGrid size={18} strokeWidth={1.8} aria-hidden="true" />
             Card sort
           </a>
-          <p className="mt-2 text-[13px] leading-snug text-muted">
-            Where would people look for things? The navigation test, 30 Nov.
-          </p>
         </div>
       </aside>
     </div>
