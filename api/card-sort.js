@@ -4,7 +4,8 @@
 // time with POST, so every phone and laptop shares the same Results page.
 //
 //   GET    /api/card-sort                -> { sessions: [...], config: {...} | null }
-//   POST   /api/card-sort  { path, data } -> saves sessions/<id> or config/study
+//   GET    /api/card-sort?collection=usability -> { sessions: [...] } (the usability test)
+//   POST   /api/card-sort  { path, data } -> saves sessions/<id>, usability/<id> or config/study
 //   DELETE /api/card-sort?path=sessions/<id>
 //
 // Needs BLOB_READ_WRITE_TOKEN (added when the store was connected to the project).
@@ -12,7 +13,7 @@ import { del, get, list, put } from '@vercel/blob';
 
 const ROOT = 'card-sort/';
 const MAX_BYTES = 250 * 1024;
-const PATH = /^(sessions\/[A-Za-z0-9_-]{1,80}|config\/study)$/;
+const PATH = /^((sessions|usability)\/[A-Za-z0-9_-]{1,80}|config\/study)$/;
 
 const json = (body, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -30,16 +31,18 @@ async function readJson(pathname) {
   }
 }
 
-export async function GET() {
+export async function GET(request) {
+  const usability = !!request && new URL(request.url).searchParams.get('collection') === 'usability';
   try {
     const blobs = [];
     let cursor;
     do {
-      const page = await list({ prefix: ROOT + 'sessions/', cursor, limit: 1000 });
+      const page = await list({ prefix: ROOT + (usability ? 'usability/' : 'sessions/'), cursor, limit: 1000 });
       blobs.push(...page.blobs);
       cursor = page.hasMore ? page.cursor : undefined;
     } while (cursor);
     const sessions = (await Promise.all(blobs.map((b) => readJson(b.pathname)))).filter(Boolean);
+    if (usability) return json({ sessions });
     const config = await readJson(ROOT + 'config/study.json');
     return json({ sessions, config });
   } catch (e) {

@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Instant Democracy Usability Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  /* Same tokens as the card sort and the prototype: monochrome, Outfit (D1). */
+  --canvas: #F4F4F5; --card: #FFFFFF; --fill: #EDEDEF; --fill-strong: #E3E3E7;
+  --ink: #0A0A0A; --ink-soft: #3F3F46; --muted: #5F5F67; --muted-light: #A1A1AA;
+  --line: #E4E4E7; --line-strong: #CFCFD4; --on-ink: #FFFFFF;
+  --shadow-card: 0 1px 2px rgba(10,10,10,.04), 0 4px 16px rgba(10,10,10,.04);
+  --shadow-lift: 0 20px 44px rgba(10,10,10,.22), 0 4px 10px rgba(10,10,10,.10);
+  --font: "Outfit", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #0D0D0F; --card: #18181B; --fill: #1F1F23; --fill-strong: #29292E;
+    --ink: #F4F4F5; --ink-soft: #D4D4D8; --muted: #A1A1AA; --muted-light: #71717A;
+    --line: #2B2B30; --line-strong: #3F3F46; --on-ink: #0A0A0A;
+    --shadow-card: 0 1px 2px rgba(0,0,0,.4), 0 4px 16px rgba(0,0,0,.25);
+    --shadow-lift: 0 20px 44px rgba(0,0,0,.6), 0 4px 10px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { min-height: 100%; }
+body { margin: 0; min-height: 100%; background: var(--canvas); color: var(--ink); font-family: var(--font); font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p, ol, ul { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.page { max-width: 820px; margin-inline: auto; padding-block: 36px 88px; display: flex; flex-direction: column; gap: 28px; }
+.page.wide { max-width: 1180px; }
+.head { display: flex; flex-direction: column; gap: 12px; }
+.eyebrow { display: inline-flex; gap: 12px; align-self: flex-start; background: var(--fill); color: var(--muted); border-radius: 8px; padding: 4px 10px; font-size: 13px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; }
+.title { font-size: clamp(32px, 5vw, 44px); line-height: 1.05; font-weight: 700; letter-spacing: -0.02em; }
+.lede { font-size: 18px; color: var(--muted); max-width: 64ch; }
+.section { display: flex; flex-direction: column; gap: 14px; }
+.section-title { font-size: 23px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; }
+.section-sub { color: var(--muted); font-size: 15px; max-width: 70ch; }
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow-card); padding: 22px; display: flex; flex-direction: column; gap: 16px; }
+.muted { color: var(--muted); }
+.small { font-size: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.back { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); box-shadow: var(--shadow-card); font-size: 15px; font-weight: 500; text-decoration: none; color: var(--ink); }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 24px; border-radius: 999px; border: 1px solid transparent; font-size: 17px; font-weight: 500; white-space: nowrap; text-decoration: none; transition: transform .12s ease, background-color .15s ease; }
+.btn:active:not(:disabled) { transform: scale(.98); }
+.btn-primary { background: var(--ink); color: var(--on-ink); }
+.btn-primary:hover:not(:disabled) { background: var(--ink-soft); }
+.btn-primary:disabled { background: var(--fill-strong); color: var(--muted); cursor: not-allowed; }
+.btn-secondary { background: var(--card); color: var(--ink); border-color: var(--line); box-shadow: var(--shadow-card); }
+.btn-secondary:hover:not(:disabled) { border-color: var(--line-strong); }
+.btn-quiet { background: transparent; color: var(--muted); padding: 0 12px; }
+.btn-quiet:hover { color: var(--ink); }
+.btn-sm { height: 44px; padding: 0 18px; font-size: 15px; }
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label { font-size: 15px; font-weight: 600; }
+.hint { font-size: 14px; color: var(--muted); }
+.input, .textarea, .select { width: 100%; border: 1px solid var(--line); background: var(--card); border-radius: 14px; padding: 0 14px; height: 48px; font-size: 16px; box-shadow: var(--shadow-card); outline: none; }
+.textarea { height: auto; min-height: 88px; padding: 10px 14px; resize: vertical; line-height: 1.4; }
+.input:focus, .textarea:focus, .select:focus { box-shadow: 0 0 0 2px var(--ink); }
+.check { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; }
+.check input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+.note { display: flex; gap: 10px; align-items: flex-start; background: var(--fill); border-radius: 16px; padding: 12px 14px; font-size: 15px; }
+.note.strong { background: var(--ink); color: var(--on-ink); }
+.note .btn-sm { height: 34px; padding: 0 14px; font-size: 14px; margin-top: 8px; }
+.segmented { align-self: flex-start; display: inline-flex; flex-wrap: wrap; background: var(--fill); border-radius: 22px; padding: 4px; gap: 2px; }
+.segmented button { border: 0; background: transparent; min-height: 38px; padding: 0 14px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--muted); }
+.segmented button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+
+/* Task stepper */
+.stepper { display: flex; flex-wrap: wrap; gap: 8px; }
+.step { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-size: 15px; font-weight: 500; }
+.step[aria-current="step"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.step .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.step.done .dot { background: currentColor; }
+.task-text { font-size: 22px; line-height: 1.35; font-weight: 500; }
+.task-tr { font-size: 16px; color: var(--muted); }
+.setup { border-left: 3px solid var(--ink); padding: 4px 0 4px 12px; font-size: 15px; }
+.timer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.clock { font-size: 40px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; min-width: 4.2ch; }
+.overlay { position: fixed; inset: 0; z-index: 50; background: var(--canvas); display: flex; flex-direction: column; justify-content: center; padding: max(24px, env(safe-area-inset-top, 0px)) max(24px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px)); }
+.overlay .inner { max-width: 900px; margin-inline: auto; display: flex; flex-direction: column; gap: 28px; }
+.overlay .big { font-size: clamp(26px, 4vw, 44px); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+
+/* Scales */
+.scale-list { display: flex; flex-direction: column; gap: 10px; }
+.scale-row { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 18px; align-items: center; }
+.scale-row.missing { border-color: var(--ink); }
+.scale-q { font-size: 17px; line-height: 1.35; }
+.scale-q b { font-weight: 600; margin-right: 6px; color: var(--muted); }
+.dots { display: flex; gap: 6px; }
+.dots button { width: 46px; height: 46px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--card); font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.dots button:hover { border-color: var(--ink); }
+.dots button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); border-color: var(--ink); }
+.scale-ends { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+.sd-row { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px; display: grid; grid-template-columns: minmax(90px, 1fr) auto minmax(90px, 1fr); gap: 12px; align-items: center; }
+.sd-row.missing { border-color: var(--ink); }
+.sd-left { text-align: right; font-weight: 500; }
+.sd-right { font-weight: 500; }
+.sd-row .dots button { width: 40px; height: 40px; font-size: 14px; }
+
+/* Results */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.stat { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 2px; }
+.stat b { font-size: 30px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 14px; }
+.table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: var(--card); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+tbody tr:last-child > * { border-bottom: 0; }
+thead th { font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dist { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: var(--fill); min-width: 160px; }
+.dist span { display: block; height: 100%; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--muted); align-items: center; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.answers { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.answers li { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; font-size: 15px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.answers li b { font-weight: 600; margin-right: 6px; }
+.sessions { list-style: none; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card); overflow: hidden; }
+.sessions > li + li { border-top: 1px solid var(--line); }
+.s-sum { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 14px 16px; background: none; border: 0; text-align: left; font-size: 15px; }
+.s-sum:hover { background: var(--canvas); }
+.s-code { font-weight: 600; min-width: 64px; }
+.tag { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; border: 1px solid var(--line); }
+.s-body { padding: 4px 16px 18px; display: flex; flex-direction: column; gap: 12px; font-size: 15px; }
+.chart { width: 100%; height: auto; display: block; }
+.toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); z-index: 60; background: var(--ink); color: var(--on-ink); border-radius: 999px; padding: 12px 20px; font-size: 15px; font-weight: 500; box-shadow: var(--shadow-lift); max-width: calc(100vw - 32px); }
+.dialog { border: 0; padding: 0; border-radius: 22px; background: var(--card); color: var(--ink); width: min(520px, calc(100vw - 32px)); box-shadow: var(--shadow-lift); }
+.dialog::backdrop { background: rgba(10,10,10,.42); }
+.dialog-inner { padding: 22px; display: flex; flex-direction: column; gap: 14px; }
+.dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+
+@media (max-width: 640px) {
+  .scale-row { grid-template-columns: 1fr; }
+  .dots button { width: 42px; height: 42px; }
+  .sd-row { grid-template-columns: 1fr 1fr; }
+  .sd-row .dots { grid-column: 1 / -1; grid-row: 2; justify-content: space-between; }
+  .sd-left { text-align: left; }
+  .sd-right { text-align: right; }
+  .sd-row .dots button { width: 36px; height: 36px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dialog" class="dialog"></dialog>
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   The test (from the team's sheet, word for word). Participant-facing
+   texts also in European and Brazilian Portuguese; facilitator screens
+   stay in English.
+   ===================================================================== */
+const PROTOTYPE = 'https://instant-democracy-virid.vercel.app/#/welcome';
+const TASKS = [
+  { setup: 'Before you start: press Reset demo next to the prototype (or open /#/reset on the phone). The participant starts at /#/welcome.',
+    en: 'Take a look around and explain to me, in your own words, what happens to an issue once someone has posted it?',
+    'pt-PT': 'Explore a aplicação e explique-me, por palavras suas, o que acontece a um problema depois de alguém o publicar.',
+    'pt-BR': 'Explore o app e me explique, com suas palavras, o que acontece com um problema depois que alguém o publica.' },
+  { setup: 'The issue is “Bus to Polo II has got worse since the Metrobus changes” (49 of 50 supporters).',
+    en: 'Ever since the changes were made to the Metrobus, the bus service to Polo II has been terrible. Check whether anyone has already raised this issue.',
+    'pt-PT': 'Desde as mudanças no Metrobus, o autocarro para o Polo II está péssimo. Veja se alguém já publicou este problema.',
+    'pt-BR': 'Desde as mudanças no Metrobus, o ônibus para o Polo II está péssimo. Veja se alguém já publicou esse problema.' },
+  { setup: 'The bus issue must be a city vote now. If the participant didn’t press Support in task 2, open “Bus to Polo II” and press Support before you read this task.',
+    en: 'Now the whole city is voting on the bus issue. Cast your vote.',
+    'pt-PT': 'Agora toda a cidade está a votar sobre o problema do autocarro. Vote.',
+    'pt-BR': 'Agora a cidade inteira está votando sobre o problema do ônibus. Vote.' },
+  { setup: 'First press Close the city vote next to the prototype (or open /#/close-vote on the phone). Say “imagine it’s three days later”.',
+    en: 'Find out how the vote on the bus turned out',
+    'pt-PT': 'Descubra qual foi o resultado da votação sobre o autocarro.',
+    'pt-BR': 'Descubra qual foi o resultado da votação sobre o ônibus.' },
+  { setup: '',
+    en: 'The streetlight on your street has been broken for two weeks. Post it so others can support it.',
+    'pt-PT': 'O candeeiro da sua rua está avariado há duas semanas. Publique o problema para que outros o possam apoiar.',
+    'pt-BR': 'O poste de luz da sua rua está quebrado há duas semanas. Publique o problema para que outras pessoas possam apoiar.' },
+];
+const LIKERT = [
+  { en: 'The welcome screen told me enough to start using the app.', 'pt-PT': 'O ecrã de boas-vindas disse-me o suficiente para começar a usar a aplicação.', 'pt-BR': 'A tela de boas-vindas me disse o suficiente para começar a usar o app.' },
+  { en: 'I always knew what to do next.', 'pt-PT': 'Soube sempre o que fazer a seguir.', 'pt-BR': 'Eu sempre soube o que fazer em seguida.' },
+  { en: 'The screens felt clean and easy to read.', 'pt-PT': 'Os ecrãs pareciam limpos e fáceis de ler.', 'pt-BR': 'As telas pareciam limpas e fáceis de ler.' },
+  { en: 'I understood who receives the result of a city vote.', 'pt-PT': 'Percebi quem recebe o resultado de uma votação da cidade.', 'pt-BR': 'Entendi quem recebe o resultado de uma votação da cidade.' },
+  { en: 'The interface helped me understand the status of an issue (support, vote, result).', 'pt-PT': 'A interface ajudou-me a perceber em que fase está um problema (apoio, votação, resultado).', 'pt-BR': 'A interface me ajudou a entender em que fase está um problema (apoio, votação, resultado).' },
+  { en: 'Posting a new issue was easy.', 'pt-PT': 'Publicar um problema novo foi fácil.', 'pt-BR': 'Publicar um problema novo foi fácil.' },
+  { en: 'I understood when and why the app sends me notifications.', 'pt-PT': 'Percebi quando e porquê a aplicação me envia notificações.', 'pt-BR': 'Entendi quando e por que o app me envia notificações.' },
+  { en: 'I could easily find the issues I had already voted on.', 'pt-PT': 'Encontrei facilmente os problemas em que já tinha votado.', 'pt-BR': 'Encontrei facilmente os problemas em que eu já tinha votado.' },
+  { en: 'I would use this app to raise a problem in Coimbra.', 'pt-PT': 'Usaria esta aplicação para apresentar um problema em Coimbra.', 'pt-BR': 'Eu usaria este app para levantar um problema em Coimbra.' },
+  { en: 'I would recommend this app to a friend in Coimbra.', 'pt-PT': 'Recomendaria esta aplicação a um amigo em Coimbra.', 'pt-BR': 'Eu recomendaria este app para um amigo em Coimbra.' },
+  { en: 'OVERALL', 'pt-PT': 'NO GERAL', 'pt-BR': 'NO GERAL', overall: true },
+];
+const SD = [
+  ['Frustrated', 'Satisfied', 'Frustrado(a)', 'Satisfeito(a)', 'Frustrado(a)', 'Satisfeito(a)'],
+  ['Anxious', 'Calm', 'Ansioso(a)', 'Calmo(a)', 'Ansioso(a)', 'Calmo(a)'],
+  ['Bored', 'Excited', 'Aborrecido(a)', 'Entusiasmado(a)', 'Entediado(a)', 'Empolgado(a)'],
+  ['Powerless', 'In control', 'Sem poder', 'Com controlo', 'Sem poder', 'No controle'],
+  ['Ignored', 'Heard', 'Ignorado(a)', 'Ouvido(a)', 'Ignorado(a)', 'Ouvido(a)'],
+  ['Suspicious', 'Confident', 'Desconfiado(a)', 'Confiante', 'Desconfiado(a)', 'Confiante'],
+  ['Discouraged', 'Hopeful', 'Desanimado(a)', 'Esperançoso(a)', 'Desanimado(a)', 'Esperançoso(a)'],
+  ['Lost', 'Oriented', 'Perdido(a)', 'Orientado(a)', 'Perdido(a)', 'Orientado(a)'],
+  ['Indifferent', 'Involved', 'Indiferente', 'Envolvido(a)', 'Indiferente', 'Envolvido(a)'],
+  ['Welcome', 'Confusing', 'Bem-vindo(a)', 'Confuso(a)', 'Bem-vindo(a)', 'Confuso(a)'],
+  ['Irritated', 'Pleased', 'Irritado(a)', 'Contente', 'Irritado(a)', 'Contente'],
+  ['Alone', 'Part of a community', 'Sozinho(a)', 'Parte de uma comunidade', 'Sozinho(a)', 'Parte de uma comunidade'],
+];
+const CLOSING = [
+  { en: 'Before today, how would you have raised a problem like the bus or the streetlight?', 'pt-PT': 'Antes de hoje, como teria apresentado um problema como o do autocarro ou o do candeeiro?', 'pt-BR': 'Antes de hoje, como você teria levantado um problema como o do ônibus ou o do poste de luz?' },
+  { en: 'What was the most confusing moment?', 'pt-PT': 'Qual foi o momento mais confuso?', 'pt-BR': 'Qual foi o momento mais confuso?' },
+  { en: 'How did you feel about your vote being private? Was there anything you wanted to do after voting that you couldn\'t?', 'pt-PT': 'O que achou de o seu voto ser secreto? Houve alguma coisa que quis fazer depois de votar e não conseguiu?', 'pt-BR': 'O que você achou do seu voto ser secreto? Teve alguma coisa que você quis fazer depois de votar e não conseguiu?' },
+  { en: 'What would make you trust the app more?', 'pt-PT': 'O que o faria confiar mais na aplicação?', 'pt-BR': 'O que faria você confiar mais no app?' },
+  { en: 'What would you recommend to improve the app?', 'pt-PT': 'O que recomendaria para melhorar a aplicação?', 'pt-BR': 'O que você recomendaria para melhorar o app?' },
+];
+const LANGS = [['en', 'English'], ['pt-PT', 'Português (Portugal)'], ['pt-BR', 'Português (Brasil)']];
+const UI = {
+  en: { task: 'Task', likertTitle: 'How much do you agree?', likertSub: 'Mark one answer per statement. 1 = strongly disagree, 5 = strongly agree.', disagree: 'Strongly disagree', agree: 'Strongly agree', sdTitle: 'While using Instant Democracy, I felt…', sdSub: 'Choose one number per line.', next: 'Next', back: 'Back', missing: (n) => `${n} not answered yet. You can go on, or answer them first.`, goOn: 'Go on anyway', thanks: 'Thank you!', handBack: 'That’s all for the questions. Please hand the laptop back.', close: 'Close' },
+  'pt-PT': { task: 'Tarefa', likertTitle: 'Até que ponto concorda?', likertSub: 'Marque uma resposta por afirmação. 1 = discordo totalmente, 5 = concordo totalmente.', disagree: 'Discordo totalmente', agree: 'Concordo totalmente', sdTitle: 'Enquanto usava a Instant Democracy, senti-me…', sdSub: 'Escolha um número por linha.', next: 'Seguinte', back: 'Anterior', missing: (n) => `Faltam ${n} respostas. Pode continuar ou responder primeiro.`, goOn: 'Continuar assim', thanks: 'Obrigado!', handBack: 'As perguntas terminaram. Por favor, devolva o computador.', close: 'Fechar' },
+  'pt-BR': { task: 'Tarefa', likertTitle: 'Quanto você concorda?', likertSub: 'Marque uma resposta por afirmação. 1 = discordo totalmente, 5 = concordo totalmente.', disagree: 'Discordo totalmente', agree: 'Concordo totalmente', sdTitle: 'Enquanto usava o Instant Democracy, eu me senti…', sdSub: 'Escolha um número por linha.', next: 'Próximo', back: 'Voltar', missing: (n) => `Faltam ${n} respostas. Você pode continuar ou responder antes.`, goOn: 'Continuar assim', thanks: 'Obrigado!', handBack: 'As perguntas terminaram. Por favor, devolva o computador.', close: 'Fechar' },
+};
+const COMPLETED = [['yes', 'Yes'], ['help', 'With help'], ['no', 'No']];
+
+/* ---------- helpers ---------- */
+const now = () => Date.now();
+const clone = (x) => JSON.parse(JSON.stringify(x));
+const PROPS = new Set(['value', 'checked', 'disabled']);
+function h(tag, props, ...kids) {
+  const el = document.createElement(tag);
+  for (const k in props || {}) {
+    const v = props[k];
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'style') for (const s in v) el.style.setProperty(s.replace(/[A-Z]/g, (m) => '-' + m.toLowerCase()), v[s]);
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (PROPS.has(k)) el[k] = v;
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  for (const c of kids.flat(Infinity)) if (c != null && c !== false && c !== '') el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return el;
+}
+const svgEl = (tag, attrs) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const pad = (n) => String(n).padStart(2, '0');
+const clock = (ms) => { const s = Math.round((ms || 0) / 1000); return `${Math.floor(s / 60)}:${pad(s % 60)}`; };
+const fmtDate = (ts) => { try { return new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(ts); } catch (e) { return ''; } };
+const median = (a) => { if (!a.length) return null; const s = a.slice().sort((x, y) => x - y); const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const plural = (n, a, b) => (n === 1 ? a : b);
+const ls = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
+  del(k) { try { localStorage.removeItem(k); } catch (e) { /* ignore */ } },
+};
+const LS = { sessions: 'idut:sessions', outbox: 'idut:outbox', current: 'idut:current' };
+let toastTimer = 0;
+function toast(t) { const el = document.getElementById('toast'); el.textContent = t; el.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2600); }
+function confirmDialog(title, text, ok, run) {
+  const d = document.getElementById('dialog');
+  d.replaceChildren(h('div', { class: 'dialog-inner' }, h('h2', { class: 'section-title' }, title), h('p', { class: 'muted' }, text),
+    h('div', { class: 'dialog-actions' },
+      h('button', { class: 'btn btn-secondary btn-sm', type: 'button', id: 'dlg-cancel', onclick: () => d.close() }, 'Cancel'),
+      h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => { d.close(); run(); } }, ok))));
+  d.showModal();
+  document.getElementById('dlg-cancel').focus();
+}
+
+/* =====================================================================
+   Storage: online (the site's /api/card-sort, collection "usability"),
+   with a copy in this browser and an outbox for when the connection drops.
+   Opened as a file, it keeps everything in this browser.
+   ===================================================================== */
+const API = '/api/card-sort';
+const store = { online: /^https?:$/.test(location.protocol), status: 'connecting', remote: [], problem: '' };
+const local = () => ls.get(LS.sessions, []);
+const outbox = () => ls.get(LS.outbox, []);
+async function refresh() {
+  if (!store.online) { store.status = 'local'; return; }
+  try {
+    const r = await fetch(API + '?collection=usability', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    store.remote = (await r.json()).sessions || [];
+    store.status = 'online';
+    await flush();
+  } catch (e) { store.status = 'offline'; }
+}
+async function flush() {
+  for (const s of outbox()) {
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: 'usability/' + s.id, data: s }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      ls.set(LS.outbox, outbox().filter((x) => x.id !== s.id || x.updatedAt > s.updatedAt));
+      store.remote = [...store.remote.filter((x) => x.id !== s.id), s];
+      store.problem = '';
+    } catch (e) { store.problem = 'Couldn’t reach the results store. Sessions are kept on this device and upload by themselves later.'; setTimeout(retry, 30000); return; }
+  }
+}
+let retrying = false;
+async function retry() { if (retrying) return; retrying = true; await refresh(); retrying = false; softRender(); }
+function allSessions() {
+  const m = new Map();
+  if (store.online && store.status === 'online') for (const s of store.remote) m.set(s.id, s);
+  else for (const s of local()) m.set(s.id, s);
+  for (const s of outbox()) m.set(s.id, { ...s, pending: true });
+  return [...m.values()].filter((s) => s && s.id);
+}
+async function save(s) {
+  const c = clone(s); delete c.pending; c.updatedAt = now();
+  ls.set(LS.sessions, [...local().filter((x) => x.id !== c.id), c]);
+  if (!store.online) return;
+  ls.set(LS.outbox, [...outbox().filter((x) => x.id !== c.id), c]);
+  await flush();
+  softRender();
+}
+async function remove(id) {
+  ls.set(LS.sessions, local().filter((x) => x.id !== id));
+  ls.set(LS.outbox, outbox().filter((x) => x.id !== id));
+  store.remote = store.remote.filter((x) => x.id !== id);
+  if (store.online) { try { await fetch(API + '?path=usability/' + id, { method: 'DELETE' }); } catch (e) { toast('Couldn’t reach the store. Try again later.'); } }
+  render();
+}
+
+/* =====================================================================
+   App state
+   ===================================================================== */
+const app = { view: 'start', s: null, task: 0, overlay: null, timer: 0, results: { practice: false, open: new Set() } };
+const PARTICIPANT = new Set(['likert', 'sd', 'handback']);
+const lang = () => (app.s && app.s.lang) || 'en';
+const t = (k, ...a) => { const d = UI[lang()] || UI.en; const v = d[k] != null ? d[k] : UI.en[k]; return typeof v === 'function' ? v(...a) : v; };
+const tr = (o) => o[lang()] || o.en;
+
+function newSession(f) {
+  return {
+    id: 'u-' + now().toString(36) + '-' + Math.random().toString(36).slice(2, 6), tool: 'instant-democracy-usability', version: 1,
+    code: f.code, age: f.age, facilitator: f.facilitator, lang: f.lang, practice: !!f.practice, excluded: false,
+    createdAt: now(), finishedAt: null, status: 'tasks',
+    tasks: TASKS.map(() => ({ ms: 0, runningSince: null, completed: '', rootCause: '', notes: '' })),
+    likert: LIKERT.map(() => null), sd: SD.map(() => null), closing: CLOSING.map(() => ''),
+  };
+}
+function persist() { if (app.s) ls.set(LS.current, app.s); }
+function elapsed(task) { return (task.ms || 0) + (task.runningSince ? now() - task.runningSince : 0); }
+function stopAll() { for (const k of app.s.tasks) if (k.runningSince) { k.ms = elapsed(k); k.runningSince = null; } }
+
+/* ---------- rendering ---------- */
+function render() {
+  const root = document.getElementById('app');
+  const active = document.activeElement; const id = active && active.id; let sel = null;
+  if (id && active.setSelectionRange && typeof active.selectionStart === 'number') sel = [active.selectionStart, active.selectionEnd];
+  document.documentElement.lang = PARTICIPANT.has(app.view) ? lang() : 'en';
+  root.replaceChildren(VIEWS[app.view]());
+  if (app.overlay != null) root.append(overlay());
+  if (id) { const el = document.getElementById(id); if (el) { el.focus({ preventScroll: true }); if (sel && el.setSelectionRange) try { el.setSelectionRange(...sel); } catch (e) {} } }
+}
+function softRender() { if (app.view === 'start' || app.view === 'results') render(); }
+function go(view) { app.view = view; if (view === 'results' || view === 'start') { if (location.hash !== '#' + view) { location.hash = view; return; } } render(); window.scrollTo(0, 0); }
+window.addEventListener('hashchange', () => { if (app.s && app.view !== 'start' && app.view !== 'results') return; app.view = location.hash === '#results' ? 'results' : 'start'; render(); });
+
+function eyebrow(...p) { return h('p', { class: 'eyebrow' }, p.map((x) => h('span', null, x))); }
+function statusNote() {
+  const pending = outbox().length;
+  const notes = [];
+  if (!store.online) notes.push(h('div', { class: 'note' }, 'Opened as a file: results are saved in this browser only.'));
+  else if (store.status === 'connecting') notes.push(h('div', { class: 'note' }, 'Connecting to the results store…'));
+  else if (store.status === 'online') notes.push(h('div', { class: 'note' }, 'Results are saved online, so every laptop and phone shares the same results.'));
+  else notes.push(h('div', { class: 'note' }, 'Can’t reach the results store right now. Sessions are kept on this device and upload by themselves later.'));
+  if (pending && store.online) notes.push(h('div', { class: 'note strong' }, h('div', null, `${pending} ${plural(pending, 'session isn’t', 'sessions aren’t')} uploaded yet. ${plural(pending, 'It’s', 'They’re')} safe on this device.`,
+    h('div', null, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { retry(); toast('Trying again'); } }, 'Try again now')))));
+  if (store.problem && !pending) notes.push(h('div', { class: 'note' }, store.problem));
+  return notes;
+}
+
+/* ---------- start ---------- */
+const form = { code: '', age: '', facilitator: '', lang: 'en', practice: false };
+function viewStart() {
+  const done = allSessions().filter((s) => s.finishedAt);
+  const real = done.filter((s) => !s.practice);
+  const cur = ls.get(LS.current, null);
+  const field = (id, label, key, hint, attrs) => h('div', { class: 'field' }, h('label', { class: 'label', for: id }, label),
+    h('input', { class: 'input', id, value: form[key], autocomplete: 'off', oninput: (e) => { form[key] = e.target.value; }, ...(attrs || {}) }), hint ? h('p', { class: 'hint' }, hint) : null);
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' },
+      store.online ? h('a', { class: 'back', href: '/' }, '← Prototype') : null,
+      eyebrow('User testing', 'Facilitator'),
+      h('h1', { class: 'title' }, 'Usability test'),
+      h('p', { class: 'lede' }, 'Five tasks in the prototype, then a short questionnaire and five closing questions. Everything for one participant is saved together.')),
+    statusNote(),
+    cur && cur.status !== 'done' ? h('div', { class: 'note strong' }, h('div', null, `${cur.code || 'A'} session wasn’t finished.`,
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { app.s = cur; app.task = Math.max(0, cur.tasks.findIndex((x) => !x.completed)); go(cur.status === 'tasks' ? 'tasks' : cur.status); } }, 'Resume'),
+        h('button', { class: 'btn btn-quiet btn-sm', style: { color: 'inherit' }, type: 'button', onclick: () => { ls.del(LS.current); render(); } }, 'Throw it away')))) : null,
+    h('section', { class: 'panel' },
+      h('h2', { class: 'section-title' }, 'Start a session'),
+      h('div', { class: 'grid2' },
+        field('code', 'Participant', 'code', 'Use the same code as in the card sort, e.g. P3.', { placeholder: 'P' + (real.length + 1) }),
+        field('age', 'Age', 'age', '', { inputmode: 'numeric' }),
+        field('fac', 'Facilitator', 'facilitator', '')),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Participant’s language'),
+        h('div', { class: 'segmented', role: 'group', 'aria-label': 'Language' }, LANGS.map(([id, name]) => h('button', { type: 'button', id: 'lang-' + id, 'aria-pressed': form.lang === id ? 'true' : 'false', onclick: () => { form.lang = id; render(); } }, name))),
+        h('p', { class: 'hint' }, 'Used for the task cards you show and for the questionnaire.')),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'practice', checked: form.practice, onchange: (e) => { form.practice = e.target.checked; } }), 'Practice run (left out of the results)'),
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', id: 'start-btn', onclick: () => {
+        const f = { ...form, code: form.code.trim() || 'P' + (real.length + 1) };
+        app.s = newSession(f); app.task = 0; persist();
+        Object.assign(form, { code: '', age: '', practice: false });
+        go('tasks');
+      } }, 'Start session'))),
+    h('div', { class: 'row' }, h('a', { class: 'btn btn-secondary', href: '#results' }, `Results (${real.length})`), h('a', { class: 'btn btn-quiet', href: '/card-sort/' }, 'Card sort')),
+    h('section', { class: 'section' },
+      h('h2', { class: 'section-title' }, 'How it runs'),
+      h('ol', { class: 'section-sub', style: { paddingLeft: '20px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '16px', color: 'inherit' } },
+        h('li', null, 'The participant uses the prototype (', h('a', { href: PROTOTYPE, target: '_blank', rel: 'noopener' }, 'link'), ') on a phone or in another window. Keep this page on your screen.'),
+        h('li', null, 'For each task: read it aloud or press Show to participant, start the timer, and note what happens.'),
+        h('li', null, 'After task 5, hand over this laptop for the questionnaire. They hand it back at the end.'),
+        h('li', null, 'Ask the closing questions and type the answers. Save and finish.')))));
+}
+
+/* ---------- tasks (facilitator) ---------- */
+function viewTasks() {
+  const s = app.s; const i = app.task; const k = s.tasks[i]; const T = TASKS[i];
+  const running = !!k.runningSince;
+  const upd = () => { persist(); };
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' }, eyebrow('Usability test', `${s.code}${s.practice ? ', practice' : ''}`), h('h1', { class: 'title' }, `Task ${i + 1} of ${TASKS.length}`)),
+    h('nav', { class: 'stepper', 'aria-label': 'Tasks' }, TASKS.map((_, j) => h('button', { type: 'button', class: 'step' + (s.tasks[j].completed ? ' done' : ''), 'aria-current': j === i ? 'step' : null, onclick: () => { app.task = j; render(); } }, h('span', { class: 'dot' }), `Task ${j + 1}`))),
+    h('section', { class: 'panel' },
+      T.setup ? h('p', { class: 'setup' }, T.setup) : null,
+      h('p', { class: 'task-text' }, '“' + T.en + '”'),
+      s.lang !== 'en' ? h('p', { class: 'task-tr', lang: s.lang }, '“' + T[s.lang] + '”') : null,
+      h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary btn-sm', type: 'button', id: 'show-task', onclick: () => { app.overlay = i; render(); } }, 'Show to participant'))),
+    h('section', { class: 'panel' },
+      h('div', { class: 'timer' },
+        h('span', { class: 'clock', id: 'clock', 'aria-live': 'off' }, clock(elapsed(k))),
+        h('button', { class: 'btn ' + (running ? 'btn-secondary' : 'btn-primary') + ' btn-sm', type: 'button', id: 'timer-btn', onclick: () => {
+          if (running) { k.ms = elapsed(k); k.runningSince = null; } else { stopAll(); k.runningSince = now(); }
+          upd(); render();
+        } }, running ? 'Stop' : (k.ms ? 'Continue timer' : 'Start timer')),
+        k.ms && !running ? h('button', { class: 'btn btn-quiet btn-sm', type: 'button', onclick: () => { k.ms = 0; upd(); render(); } }, 'Reset') : null),
+      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Completed'),
+        h('div', { class: 'segmented', role: 'group', 'aria-label': 'Completed' }, COMPLETED.map(([v, label]) => h('button', { type: 'button', id: 'done-' + v, 'aria-pressed': k.completed === v ? 'true' : 'false', onclick: () => {
+          k.completed = k.completed === v ? '' : v;
+          if (k.completed && k.runningSince) { k.ms = elapsed(k); k.runningSince = null; }
+          upd(); render();
+        } }, label)))),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'root' }, 'Root cause (errors)'),
+        h('textarea', { class: 'textarea', id: 'root', value: k.rootCause, placeholder: 'What went wrong, and why', oninput: (e) => { k.rootCause = e.target.value; upd(); } })),
+      h('div', { class: 'field' }, h('label', { class: 'label', for: 'tnotes' }, 'Notes'),
+        h('textarea', { class: 'textarea', id: 'tnotes', value: k.notes, placeholder: 'Quotes, hesitations, anything you noticed', oninput: (e) => { k.notes = e.target.value; upd(); } }))),
+    h('div', { class: 'row' },
+      i > 0 ? h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { app.task = i - 1; render(); window.scrollTo(0, 0); } }, 'Previous task') : null,
+      i < TASKS.length - 1
+        ? h('button', { class: 'btn btn-primary', type: 'button', id: 'next-task', onclick: () => { if (k.runningSince) { k.ms = elapsed(k); k.runningSince = null; } upd(); save(s); app.task = i + 1; render(); window.scrollTo(0, 0); } }, 'Next task')
+        : h('button', { class: 'btn btn-primary', type: 'button', id: 'to-questionnaire', onclick: () => { stopAll(); s.status = 'likert'; upd(); save(s); go('likert'); } }, 'Hand over for the questionnaire'),
+      h('button', { class: 'btn btn-quiet btn-sm', type: 'button', style: { marginLeft: 'auto' }, onclick: () => confirmDialog('Stop this session?', 'What you’ve typed so far is kept as an unfinished session in Results.', 'Stop', () => { stopAll(); save(s); ls.del(LS.current); app.s = null; go('start'); }) }, 'Stop session'))));
+}
+function overlay() {
+  const i = app.overlay;
+  return h('div', { class: 'overlay', role: 'dialog', 'aria-modal': 'true', lang: lang() },
+    h('div', { class: 'inner' },
+      h('p', { class: 'eyebrow' }, `${t('task')} ${i + 1}`),
+      h('p', { class: 'big' }, tr(TASKS[i])),
+      h('div', null, h('button', { class: 'btn btn-primary', type: 'button', id: 'overlay-close', onclick: () => { app.overlay = null; render(); } }, t('close')))));
+}
+
+/* ---------- questionnaire (participant) ---------- */
+function scaleButtons(n, value, onPick, labelOf) {
+  return h('div', { class: 'dots', role: 'radiogroup' }, Array.from({ length: n }, (_, j) => j + 1).map((v) =>
+    h('button', { type: 'button', role: 'radio', 'aria-checked': value === v ? 'true' : 'false', 'aria-pressed': value === v ? 'true' : 'false', 'aria-label': labelOf(v), onclick: () => onPick(v) }, String(v))));
+}
+let showMissing = false;
+function viewLikert() {
+  const s = app.s;
+  const missing = s.likert.filter((v) => v == null).length;
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' }, h('h1', { class: 'title' }, t('likertTitle')), h('p', { class: 'lede' }, t('likertSub'))),
+    h('div', { class: 'scale-ends', 'aria-hidden': 'true' }, h('span', null, '1 = ' + t('disagree')), h('span', null, '5 = ' + t('agree'))),
+    h('div', { class: 'scale-list' }, LIKERT.map((q, j) => h('div', { class: 'scale-row' + (showMissing && s.likert[j] == null ? ' missing' : ''), id: 'lk-' + j },
+      h('p', { class: 'scale-q' }, q.overall ? null : h('b', null, String(j + 1)), tr(q)),
+      scaleButtons(5, s.likert[j], (v) => { s.likert[j] = v; persist(); render(); }, (v) => `${tr(q)}: ${v}`)))),
+    showMissing && missing ? h('div', { class: 'note' }, t('missing', missing)) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', id: 'likert-next', onclick: () => {
+      if (missing && !showMissing) { showMissing = true; render(); return; }
+      showMissing = false; s.status = 'sd'; persist(); save(s); go('sd');
+    } }, missing && showMissing ? t('goOn') : t('next')))));
+}
+function viewSd() {
+  const s = app.s; const L = lang(); const col = L === 'pt-PT' ? 2 : L === 'pt-BR' ? 4 : 0;
+  const missing = s.sd.filter((v) => v == null).length;
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' }, h('h1', { class: 'title' }, t('sdTitle')), h('p', { class: 'lede' }, t('sdSub'))),
+    h('div', { class: 'scale-list' }, SD.map((p, j) => h('div', { class: 'sd-row' + (showMissing && s.sd[j] == null ? ' missing' : ''), id: 'sd-' + j },
+      h('span', { class: 'sd-left' }, p[col]),
+      scaleButtons(7, s.sd[j], (v) => { s.sd[j] = v; persist(); render(); }, (v) => `${p[col]} 1, ${p[col + 1]} 7: ${v}`),
+      h('span', { class: 'sd-right' }, p[col + 1])))),
+    showMissing && missing ? h('div', { class: 'note' }, t('missing', missing)) : null,
+    h('div', { class: 'row' },
+      h('button', { class: 'btn btn-secondary', type: 'button', onclick: () => { showMissing = false; s.status = 'likert'; persist(); go('likert'); } }, t('back')),
+      h('button', { class: 'btn btn-primary', type: 'button', id: 'sd-next', onclick: () => {
+        if (missing && !showMissing) { showMissing = true; render(); return; }
+        showMissing = false; s.status = 'handback'; persist(); save(s); go('handback');
+      } }, missing && showMissing ? t('goOn') : t('next')))));
+}
+function viewHandback() {
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' }, h('h1', { class: 'title' }, t('thanks')), h('p', { class: 'lede' }, t('handBack'))),
+    h('div', { class: 'row' }, h('button', { class: 'btn btn-secondary', type: 'button', id: 'to-closing', lang: 'en', onclick: () => { app.s.status = 'closing'; persist(); go('closing'); } }, 'Facilitator: closing questions'))));
+}
+
+/* ---------- closing questions (facilitator) ---------- */
+function viewClosing() {
+  const s = app.s;
+  return h('div', { class: 'wrap' }, h('main', { class: 'page' },
+    h('header', { class: 'head' }, eyebrow('Usability test', s.code), h('h1', { class: 'title' }, 'Closing questions'), h('p', { class: 'lede' }, 'Ask each question and type the answer.')),
+    CLOSING.map((q, j) => h('div', { class: 'field' },
+      h('label', { class: 'label', for: 'cq-' + j, style: { fontSize: '17px' } }, `${j + 1}. ${q.en}`),
+      s.lang !== 'en' ? h('p', { class: 'hint', lang: s.lang }, q[s.lang]) : null,
+      h('textarea', { class: 'textarea', id: 'cq-' + j, value: s.closing[j], oninput: (e) => { s.closing[j] = e.target.value; persist(); } }))),
+    h('div', { class: 'row' }, h('button', { class: 'btn btn-primary', type: 'button', id: 'finish', onclick: async () => {
+      s.status = 'done'; s.finishedAt = now(); persist();
+      const saving = save(s); ls.del(LS.current); app.s = null; go('start'); toast(`Saved ${s.code}`); await saving;
+    } }, 'Save and finish'))));
+}
+
+/* =====================================================================
+   Results
+   ===================================================================== */
+const SHADES = ['#D4D4D8', '#A1A1AA', '#71717A', '#3F3F46', '#0A0A0A'];
+function viewResults() {
+  const R = app.results;
+  const all = allSessions().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+  const inc = all.filter((s) => (R.practice || !s.practice) && !s.excluded);
+  const nums = (arr) => arr.filter((v) => typeof v === 'number');
+  const head = h('header', { class: 'head' }, h('a', { class: 'back', href: '#start' }, '← Start'), eyebrow('Usability test', 'Results'), h('h1', { class: 'title' }, 'Results'));
+  if (!all.length) return h('div', { class: 'wrap' }, h('main', { class: 'page wide' }, head, statusNote(), h('section', { class: 'panel' }, h('h2', { class: 'section-title' }, 'No sessions yet'), h('p', { class: 'muted' }, 'Results appear here as soon as a session is started.'))));
+
+  const taskRows = TASKS.map((T, i) => {
+    const ks = inc.map((s) => s.tasks[i]);
+    const c = (v) => ks.filter((k) => k.completed === v).length;
+    const times = ks.filter((k) => k.ms > 0).map((k) => k.ms);
+    return h('tr', null, h('th', { scope: 'row' }, `Task ${i + 1}`, h('div', { class: 'muted small' }, T.en)),
+      h('td', { class: 'num' }, String(c('yes'))), h('td', { class: 'num' }, String(c('help'))), h('td', { class: 'num' }, String(c('no'))),
+      h('td', { class: 'num' }, times.length ? clock(median(times)) : ''),
+      h('td', null, ks.map((k, j) => k.rootCause ? h('div', { class: 'small' }, h('b', null, inc[j].code + ': '), k.rootCause) : null)));
+  });
+  const likertRows = LIKERT.map((q, j) => {
+    const vals = nums(inc.map((s) => s.likert[j]));
+    const counts = [1, 2, 3, 4, 5].map((v) => vals.filter((x) => x === v).length);
+    return h('tr', null, h('th', { scope: 'row' }, q.overall ? 'OVERALL' : `${j + 1}. ${q.en}`),
+      h('td', null, h('div', { class: 'dist', title: counts.map((c, v) => `${v + 1}: ${c}`).join(', ') }, counts.map((c, v) => c ? h('span', { style: { width: (c / vals.length) * 100 + '%', background: SHADES[v] } }) : null))),
+      h('td', { class: 'num' }, vals.length ? String(median(vals)) : ''), h('td', { class: 'num' }, vals.length ? mean(vals).toFixed(1) : ''), h('td', { class: 'num' }, String(vals.length)));
+  });
+  const sdMeans = SD.map((_, j) => mean(nums(inc.map((s) => s.sd[j]))));
+  return h('div', { class: 'wrap' }, h('main', { class: 'page wide' },
+    head, statusNote(),
+    h('div', { class: 'stats' },
+      h('div', { class: 'stat' }, h('b', null, String(inc.length)), h('span', null, plural(inc.length, 'participant', 'participants'))),
+      h('div', { class: 'stat' }, h('b', null, String(inc.filter((s) => s.finishedAt).length)), h('span', null, 'finished every part')),
+      h('div', { class: 'stat' }, h('b', null, (() => { const v = nums(inc.map((s) => s.likert[10])); return v.length ? mean(v).toFixed(1) : '–'; })()), h('span', null, 'average OVERALL (1 to 5)'))),
+    all.some((s) => s.practice) ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'inc-practice', checked: R.practice, onchange: (e) => { R.practice = e.target.checked; render(); } }), 'Include practice runs') : null,
+    h('section', { class: 'section' }, h('h2', { class: 'section-title' }, 'Tasks'),
+      h('div', { class: 'table-scroll' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Task'), h('th', { class: 'num' }, 'Completed'), h('th', { class: 'num' }, 'With help'), h('th', { class: 'num' }, 'Not completed'), h('th', { class: 'num' }, 'Median time'), h('th', null, 'Root causes'))), h('tbody', null, taskRows)))),
+    h('section', { class: 'section' }, h('h2', { class: 'section-title' }, 'Likert questionnaire'),
+      h('p', { class: 'legend' }, [1, 2, 3, 4, 5].map((v) => h('span', null, h('i', { style: { background: SHADES[v - 1] } }), v === 1 ? '1 strongly disagree' : v === 5 ? '5 strongly agree' : String(v)))),
+      h('div', { class: 'table-scroll' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Statement'), h('th', null, 'Answers'), h('th', { class: 'num' }, 'Median'), h('th', { class: 'num' }, 'Mean'), h('th', { class: 'num' }, 'n'))), h('tbody', null, likertRows)))),
+    h('section', { class: 'section' }, h('h2', { class: 'section-title' }, 'Semantic differential'),
+      h('p', { class: 'section-sub' }, 'Average answer per pair, 1 = left word, 7 = right word. Note that pair 10 (Welcome, Confusing) has the positive word on the left.'),
+      sdChart(sdMeans)),
+    h('section', { class: 'section' }, h('h2', { class: 'section-title' }, 'Closing questions'),
+      CLOSING.map((q, j) => h('div', { class: 'section' }, h('h3', { style: { fontSize: '17px', fontWeight: '600' } }, `${j + 1}. ${q.en}`),
+        h('ul', { class: 'answers' }, inc.filter((s) => s.closing[j]).map((s) => h('li', null, h('b', null, s.code), s.closing[j])))))),
+    h('section', { class: 'section' }, h('h2', { class: 'section-title' }, `Sessions (${all.length})`),
+      h('ul', { class: 'sessions' }, all.map((s) => sessionItem(s)))),
+    h('section', { class: 'section' }, h('h2', { class: 'section-title' }, 'Export'),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => download(`usability-results-${new Date().toISOString().slice(0, 10)}.csv`, csv(all), 'text/csv;charset=utf-8') }, 'Download results (CSV)'),
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => download(`usability-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ format: 'instant-democracy-usability', sessions: all }, null, 1), 'application/json') }, 'Download backup')))));
+}
+function sdChart(means) {
+  const W = 760, rowH = 34, top = 16, left = 210, right = 210, H = top * 2 + rowH * SD.length;
+  const x = (v) => left + ((v - 1) / 6) * (W - left - right);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Average semantic differential profile' });
+  for (let v = 1; v <= 7; v++) { svg.append(svgEl('line', { x1: x(v), x2: x(v), y1: top - 6, y2: H - top + 6, stroke: 'var(--line)', 'stroke-width': v === 4 ? 2 : 1 })); const tx = svgEl('text', { x: x(v), y: H - 2, 'text-anchor': 'middle', 'font-size': 12, fill: 'var(--muted)' }); tx.textContent = v; svg.append(tx); }
+  let path = '';
+  SD.forEach((p, j) => {
+    const y = top + rowH * j + rowH / 2;
+    const l = svgEl('text', { x: left - 12, y: y + 5, 'text-anchor': 'end', 'font-size': 14, fill: 'var(--ink)' }); l.textContent = p[0]; svg.append(l);
+    const r = svgEl('text', { x: W - right + 12, y: y + 5, 'font-size': 14, fill: 'var(--ink)' }); r.textContent = p[1]; svg.append(r);
+    if (means[j] != null) path += (path ? ' L' : 'M') + x(means[j]) + ' ' + y;
+  });
+  if (path) svg.append(svgEl('path', { d: path, fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2 }));
+  SD.forEach((p, j) => { if (means[j] == null) return; const y = top + rowH * j + rowH / 2; const c = svgEl('circle', { cx: x(means[j]), cy: y, r: 5, fill: 'var(--ink)' }); const tt = svgEl('title', {}); tt.textContent = `${p[0]} / ${p[1]}: ${means[j].toFixed(1)}`; c.append(tt); svg.append(c); });
+  return h('div', { class: 'table-scroll', style: { padding: '12px' } }, svg);
+}
+function sessionItem(s) {
+  const R = app.results; const open = R.open.has(s.id);
+  const done = s.tasks.filter((k) => k.completed).length;
+  return h('li', null,
+    h('button', { class: 's-sum', type: 'button', 'aria-expanded': open ? 'true' : 'false', onclick: () => { open ? R.open.delete(s.id) : R.open.add(s.id); render(); } },
+      h('span', { class: 's-code' }, s.code || '?'), h('span', { class: 'muted' }, fmtDate(s.createdAt)), s.age ? h('span', { class: 'muted' }, `age ${s.age}`) : null,
+      h('span', { class: 'muted' }, `${done} of ${TASKS.length} tasks`),
+      s.lang !== 'en' ? h('span', { class: 'tag' }, s.lang) : null, s.practice ? h('span', { class: 'tag' }, 'practice') : null,
+      !s.finishedAt ? h('span', { class: 'tag' }, 'not finished') : null, s.excluded ? h('span', { class: 'tag' }, 'left out') : null, s.pending ? h('span', { class: 'tag' }, 'not uploaded yet') : null),
+    open ? h('div', { class: 's-body' },
+      s.facilitator ? h('p', null, h('b', null, 'Facilitator: '), s.facilitator) : null,
+      s.tasks.map((k, i) => h('p', null, h('b', null, `Task ${i + 1}: `), `${(COMPLETED.find((c) => c[0] === k.completed) || ['', 'not marked'])[1]}, ${clock(k.ms)}`, k.rootCause ? `. Root cause: ${k.rootCause}` : '', k.notes ? `. Notes: ${k.notes}` : '')),
+      h('p', null, h('b', null, 'Likert: '), s.likert.map((v) => v == null ? '–' : v).join(', ')),
+      h('p', null, h('b', null, 'Semantic differential: '), s.sd.map((v) => v == null ? '–' : v).join(', ')),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => { s.excluded = !s.excluded; save(s); render(); } }, s.excluded ? 'Include in the results' : 'Leave out of the results'),
+        h('button', { class: 'btn btn-quiet btn-sm', type: 'button', onclick: () => confirmDialog(`Delete ${s.code}?`, 'This removes the session for good.', 'Delete', () => remove(s.id)) }, 'Delete'))) : null);
+}
+function csv(all) {
+  const cell = (v) => { const s = v == null ? '' : String(v); return /[",\n\r;]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const head = ['participant', 'age', 'facilitator', 'language', 'practice', 'left_out', 'date', 'finished'];
+  TASKS.forEach((_, i) => head.push(`task${i + 1}_completed`, `task${i + 1}_seconds`, `task${i + 1}_root_cause`, `task${i + 1}_notes`));
+  LIKERT.forEach((q, j) => head.push(q.overall ? 'likert_overall' : `likert${j + 1}`));
+  SD.forEach((p, j) => head.push(`sd${j + 1}_${p[0].toLowerCase()}_${p[1].toLowerCase().replace(/\s+/g, '_')}`));
+  CLOSING.forEach((_, j) => head.push(`closing${j + 1}`));
+  const rows = [head];
+  for (const s of all) {
+    const r = [s.code, s.age, s.facilitator, s.lang, s.practice ? 'yes' : 'no', s.excluded ? 'yes' : 'no', s.createdAt ? new Date(s.createdAt).toISOString() : '', s.finishedAt ? 'yes' : 'no'];
+    s.tasks.forEach((k) => r.push(k.completed, Math.round((k.ms || 0) / 1000), k.rootCause, k.notes));
+    r.push(...s.likert, ...s.sd, ...s.closing);
+    rows.push(r);
+  }
+  return '﻿' + rows.map((r) => r.map(cell).join(',')).join('\r\n') + '\r\n';
+}
+function download(name, text, type) {
+  const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+  document.body.append(a); a.click(); a.remove();
+  toast('Saved ' + name);
+}
+
+/* ---------- boot ---------- */
+const VIEWS = { start: viewStart, tasks: viewTasks, likert: viewLikert, sd: viewSd, handback: viewHandback, closing: viewClosing, results: viewResults };
+setInterval(() => {
+  if (app.view !== 'tasks' || !app.s) return;
+  const el = document.getElementById('clock');
+  if (el) el.textContent = clock(elapsed(app.s.tasks[app.task]));
+}, 500);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && app.overlay != null) { app.overlay = null; render(); } });
+window.addEventListener('online', retry);
+app.view = location.hash === '#results' ? 'results' : 'start';
+render();
+refresh().then(render);
+})();
+</script>
+</body>
+</html>

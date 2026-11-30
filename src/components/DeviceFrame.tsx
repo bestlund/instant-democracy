@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
-import { FastForward, LayoutGrid, RotateCcw } from 'lucide-react'
+import { ClipboardList, FastForward, LayoutGrid, RotateCcw } from 'lucide-react'
 import { useStore } from '../data/store'
 import { S1_ID } from '../data/seed'
 import { ToastProvider } from './Toast'
@@ -230,10 +230,16 @@ export function DeviceFrame({ children }: { children: ReactNode }) {
         <div className="pb-3">
           {/* The navigation card sort lives on the same site (public/card-sort). */}
           <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-[0.14em] text-muted">User testing</h2>
-          <a href="/card-sort/" className={panelButton}>
-            <LayoutGrid size={18} strokeWidth={1.8} aria-hidden="true" />
-            Card sort
-          </a>
+          <div className="flex flex-col items-start gap-3">
+            <a href="/usability/" className={panelButton}>
+              <ClipboardList size={18} strokeWidth={1.8} aria-hidden="true" />
+              Usability test
+            </a>
+            <a href="/card-sort/" className={panelButton}>
+              <LayoutGrid size={18} strokeWidth={1.8} aria-hidden="true" />
+              Card sort
+            </a>
+          </div>
         </div>
       </aside>
     </div>
